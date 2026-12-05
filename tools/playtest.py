@@ -8,7 +8,7 @@ URL = 'http://127.0.0.1:8123/'
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--no-sandbox'])
     errors, failed = [], []
-    for seed in (1, 2):
+    for seed in (1, 2, 3):
         page = browser.new_page(viewport={'width': 1280, 'height': 800})
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -24,14 +24,29 @@ with sync_playwright() as p:
             page.mouse.click(node['x'],node['y']); key('Enter'); advance(100)
             assert state()['system']==destination, (destination,state())
         def target(x,y):
-            st=state(); page.mouse.dblclick(485 + x-st['camera']['x'],430 + y-st['camera']['y'], delay=80)
+            st=state(); page.mouse.dblclick(485 + (x-st['camera']['x'])*st['zoom'],430 + (y-st['camera']['y'])*st['zoom'], delay=80)
             assert state()['target'] and state()['autopilot'], state()
         def salvage_and_refine():
             scan(); key('e'); assert state()['log'][0]['kind']=='SALVAGE',state()['log'][:3]
             key('c'); key('c')
-        advance(200); key('Enter'); scan(); key('e')
+        advance(200); key('Enter')
+        original_zoom=state()['zoom']; page.mouse.wheel(0, -120); assert state()['zoom']>original_zoom
+        key('-'); assert state()['zoom']<original_zoom*1.1
+        scan(); key('e')
         assert state()['cargo']==10 and state()['log'][0]['kind']=='SALVAGE'
         key('f'); key('4'); assert any('EFFICIENT DRIVE' in e['title'] for e in state()['log']); key('f')
+        # Survey, land by holding E, drive to a real site, sample, and return.
+        scan(); target(180,-100); advance(11000)
+        page.keyboard.down('e'); advance(1500); page.keyboard.up('e')
+        assert state()['mode']=='surface',state()
+        site=state()['surface']['sites'][0]
+        page.mouse.click(440+site['x'],620); advance(3500)
+        page.keyboard.down('e'); advance(1800); page.keyboard.up('e')
+        assert state()['surface']['sites'][0]['sampled'],state()
+        page.mouse.click(440-state()['rover']['x'],620); advance(3500)
+        page.keyboard.down('e'); advance(1500); page.keyboard.up('e')
+        assert state()['mode']=='flight',state()
+        print('SURFACE SAMPLE AND ASCENT',seed,'passed')
         target(95,190); advance(8000)
         key('e'); assert state()['mode']=='anomaly',state()
         key('1'); assert any(e['kind']=='ANOMALY' for e in state()['log'])

@@ -15,6 +15,14 @@ with sync_playwright() as p:
         page.goto('http://127.0.0.1:8123/' + shot['query'], wait_until='networkidle')
         page.wait_for_timeout(250)
         state = page.evaluate('window.surveyState()')
+        def overlaps(a, b):
+            return a['x'] < b['x'] + b['w'] and a['x'] + a['w'] > b['x'] and a['y'] < b['y'] + b['h'] and a['y'] + a['h'] > b['y']
+        boxes = state['labelBoxes'] if state['mode'] == 'flight' else state['chartCostBoxes']
+        for i, box in enumerate(boxes):
+            assert all(not overlaps(box, other) for other in boxes[i+1:]), (shot['name'], box, boxes)
+            if state['mode'] == 'flight':
+                assert box['x'] >= 262 and box['x'] + box['w'] <= 976 and box['y'] >= 83 and box['y'] + box['h'] <= 748, box
+        print('  placement boxes:', len(boxes), 'non-overlapping')
         print(shot['name'], {k: state[k] for k in ('mode', 'system', 'fuel', 'hull', 'fragments', 'days')})
         page.screenshot(path=str(ROOT / 'screenshots' / shot['name']), type='jpeg', quality=85)
     assert not errors, errors
