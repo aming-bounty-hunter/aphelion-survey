@@ -12,12 +12,12 @@ export function sample(s) {
  const {planet:p,distance}=nearestPlanet(s);
  if(!p || distance>190){say(s,'OUT OF RANGE','Approach a world to within 190 km.');return 'range';}
  if(!p.scanned){say(s,'SIGNATURE UNKNOWN','Scan this world before deploying a probe.');return 'unscanned';}
- if(p.type==='ruin' && s.samples<3){say(s,'SIGNAL INCOMPLETE','Collect three other samples before decoding the origin.');return 'locked';}
+ if(p.type==='ruin' && s.samples<4){say(s,'SIGNAL INCOMPLETE','Collect four other samples before decoding the origin.');return 'locked';}
  if(p.sampled){say(s,'SAMPLE COMPLETE','This site has already been surveyed.');return 'sampled';}
  p.sampled=true;s.samples++;s.data+=35;s.days+=.5;
  if(p.type==='ice'||p.type==='gas'){s.fuel=Math.min(s.maxFuel,s.fuel+35);addLog(s,`${p.name.toUpperCase()} RESUPPLY`,'Volatiles refined. Fuel reserves increased.','SAMPLE');}
  else addLog(s,`${p.name.toUpperCase()} SAMPLED`,p.type==='ruin'?'The origin signal resolves into a map of home.':'A fragment of the old signal is secured.','SAMPLE');
- if(s.system===4 && p.id===0 && s.samples>=4){s.mode='win';addLog(s,'THE SIGNAL FOUND','The Reach remembers. Your survey will guide others home.','MISSION');return 'win';}
- if(s.system===4 && p.id===0) say(s,'SIGNAL INCOMPLETE','Collect four samples across the Reach.');
+ if(s.system===4 && p.id===0 && s.samples>=5){s.mode='win';addLog(s,'THE SIGNAL FOUND','The Reach remembers. Your survey will guide others home.','MISSION');return 'win';}
+ if(s.system===4 && p.id===0) say(s,'SIGNAL INCOMPLETE','Collect five samples across the Reach.');
  return 'sample';
 }

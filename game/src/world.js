@@ -1,11 +1,11 @@
 // Expedition state, action routing and win or stranded conditions.
-import { createUniverse } from './universe.js';
+import { createUniverse, random } from './universe.js';
 import { updateShip, nearestPlanet } from './ship.js';
 import { scan, sample } from './scan.js';
 import { refuel, upgrade, jump } from './economy.js';
 import { addLog, say } from './log.js';
 export function createWorld(seed=1) {
- const s={seed,systems:createUniverse(seed),system:0,ship:{x:-385,y:115,vx:28,vy:0,angle:-.12,thrust:false},camera:{x:-385,y:115},fuel:100,maxFuel:100,data:30,days:0,samples:0,scanner:0,upgrades:0,mode:'title',ring:0,scanCooldown:0,log:[],particles:[],banner:null,message:null,selected:1,elapsed:0,zeroFuelTime:0,muted:false};
+ const s={seed,random:random(seed+731),systems:createUniverse(seed),system:0,ship:{x:-385,y:115,vx:28,vy:0,angle:-.12,thrust:false},camera:{x:-385,y:115},fuel:100,maxFuel:100,data:30,days:0,samples:0,scanner:0,upgrades:0,mode:'title',ring:0,scanCooldown:0,log:[],particles:[],banner:null,message:null,selected:1,elapsed:0,zeroFuelTime:0,muted:false};
  addLog(s,'SURVEY BEGINS','Lantern departs for the Aphelion Reach.','MISSION');return s;
 }
 export function stepWorld(s, keys, dt) {
