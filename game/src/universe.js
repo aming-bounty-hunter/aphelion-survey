@@ -1,14 +1,14 @@
 // Seeded branching systems, local contacts and the geography of the Aphelion Reach.
 export function random(seed) { let n=seed>>>0; return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296); }
 const names=['Cinderwake','Brass Shoal','Morrow Drift','Glass Meridian','Ashen Coil','The Veil','Pilgrim Reef','Hollow Crown','Sable Current','Orison Deep','Lacuna','Shiver Gate','Pale Archive','The Far Choir','Vesper Verge','Signal Origin'];
-const types=['anchorage','belt','ruins','nebula','storm','ice','derelict','ruins','belt','nebula','anchorage','storm','ruins','derelict','ice','origin'];
+const types=['anchorage','belt','ruins','nebula','storm','gravity','derelict','ruins','belt','nebula','anchorage','storm','ruins','derelict','comet','origin'];
 const worldNames=['Nacre','Kestrel','Serein','Morrow','Vesper','Ione','Tarn','Ember','Orison','Lyra','Pale','Cairn','Dross','Lilt','Choir','Fathom'];
 export const descriptions={ocean:'A living ocean hides a repeating pulse.',rock:'Ancient mineral seams catch the scanner light.',ice:'Subsurface ice can be refined into fuel.',gas:'Storm bands carry rare isotopes.',desert:'Glass dunes preserve a forgotten transmission.',lava:'A hot crust hides a lattice of rare metals.',ruin:'A signal older than the stars answers back.'};
 export function createUniverse(seed) {
  const rnd=random(seed), systems=[];
  // Four lanes of four; a guaranteed spine plus seeded diagonal shortcuts.
  for(let col=0;col<4;col++) for(let row=0;row<4;row++) {
-  const id=col*4+row, x=165+col*292+(rnd()-.5)*35, y=225+row*135+(rnd()-.5)*30;
+  const id=col*4+row, x=165+col*292+(rnd()-.5)*35, y=215+row*125+(rnd()-.5)*20;
   const palette=['ocean','desert','ice','gas','lava','rock','ruin'];const primary=id===15?'ruin':palette[id===0?0:(id+Math.floor(rnd()*7))%7];
   const planets=[{id:0,name:worldNames[id],type:primary,x:180,y:-100,r:106,level:0,sampled:false},
    {id:1,name:worldNames[(id+3)%16],type:id===0?'gas':palette[Math.floor(rnd()*7)],x:-75,y:-235,r:74,level:0,sampled:false},
