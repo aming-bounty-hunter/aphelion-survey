@@ -2,5 +2,5 @@
   { "name": "1-cover.jpg", "query": "?shot=cover&seed=1" },
   { "name": "2-discovery.jpg", "query": "?shot=discovery&seed=1" },
   { "name": "3-map.jpg", "query": "?shot=map&seed=1" },
-  { "name": "4-station.jpg", "query": "?shot=station&seed=1" }
+  { "name": "4-upgrade.jpg", "query": "?shot=station&seed=1" }
 ]

@@ -1,14 +1,26 @@
-// Seeded star systems, discoveries and routes for the Aphelion Reach.
-export function random(seed) { let n = seed >>> 0; return () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296); }
-const names = ['Cinderwake', 'Glass Meridian', 'The Veil', 'Hollow Crown', 'The Far Choir'];
-const worlds = [
-  [['Nacre','ocean',0,0,180],['Kestrel','rock',-680,-420,68],['Serein','ice',730,-530,100],['Morrow','gas',840,460,145]],
-  [['Vesper','desert',0,0,165],['Aster','rock',-690,-350,82],['Pilgrim','gas',740,-450,145],['Lilt','ice',680,480,92]],
-  [['Ione','ice',0,0,175],['Cairn','rock',-720,-410,76],['Tarn','ocean',690,-460,130],['Ember','lava',780,450,95]],
-  [['Orison','gas',0,0,185],['Dross','lava',-700,-410,85],['Lyra','ocean',720,-480,110],['Pale','ice',720,470,90]],
-  [['Origin','ruin',0,0,185],['Choir','ice',-700,-410,83],['Altar','rock',720,-440,110],['Fathom','ocean',730,470,105]]
-];
+// Seeded branching systems, local contacts and the geography of the Aphelion Reach.
+export function random(seed) { let n=seed>>>0; return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296); }
+const names=['Cinderwake','Brass Shoal','Morrow Drift','Glass Meridian','Ashen Coil','The Veil','Pilgrim Reef','Hollow Crown','Sable Current','Orison Deep','Lacuna','Shiver Gate','Pale Archive','The Far Choir','Vesper Verge','Signal Origin'];
+const types=['anchorage','belt','ruins','nebula','storm','ice','derelict','ruins','belt','nebula','anchorage','storm','ruins','derelict','ice','origin'];
+const worldNames=['Nacre','Kestrel','Serein','Morrow','Vesper','Ione','Tarn','Ember','Orison','Lyra','Pale','Cairn','Dross','Lilt','Choir','Fathom'];
+export const descriptions={ocean:'A living ocean hides a repeating pulse.',rock:'Ancient mineral seams catch the scanner light.',ice:'Subsurface ice can be refined into fuel.',gas:'Storm bands carry rare isotopes.',desert:'Glass dunes preserve a forgotten transmission.',lava:'A hot crust hides a lattice of rare metals.',ruin:'A signal older than the stars answers back.'};
 export function createUniverse(seed) {
- const rand = random(seed); return names.map((name, i) => ({id:i,name, x:[155,365,590,830,1065][i], y:[430,250,410,230,385][i], visited:i===0, known:i<2, planets:worlds[i].map(([name,type,x,y,r],j)=>({id:j,name,type,x:x+(j?Math.round((rand()-.5)*100):0),y:y+(j?Math.round((rand()-.5)*100):0),r,scanned:false,sampled:false, detail:['TIDAL ARCHIVE','MINERAL TRACE','FROZEN RESERVOIR','ATMOSPHERIC HARVEST'][j]}))}));
+ const rnd=random(seed), systems=[];
+ // Four lanes of four; a guaranteed spine plus seeded diagonal shortcuts.
+ for(let col=0;col<4;col++) for(let row=0;row<4;row++) {
+  const id=col*4+row, x=165+col*292+(rnd()-.5)*35, y=225+row*135+(rnd()-.5)*30;
+  const primary=['ocean','desert','ice','gas','lava','rock','ruin'][id%7];
+  const planets=[{id:0,name:worldNames[id],type:primary,x:180,y:-100,r:106,level:0,sampled:false},
+   {id:1,name:worldNames[(id+3)%16],type:'gas',x:-195,y:-235,r:74,level:0,sampled:false},
+   {id:2,name:worldNames[(id+7)%16],type:'ice',x:370,y:145,r:44,level:0,sampled:false},
+   {id:3,name:worldNames[(id+10)%16],type:'lava',x:-210,y:190,r:51,level:0,sampled:false}];
+  const contacts=[{id:'wreck',name:'Drifting Reliquary',type:'wreck',x:-80,y:75,revealed:false,used:false},
+   {id:'anomaly',name:'Whispering Fold',type:'anomaly',x:95,y:190,revealed:false,used:false},
+   {id:'belt',name:'Ravel Belt',type:'belt',x:65,y:-280,revealed:false,used:false}];
+  systems.push({id,name:names[id],type:types[id],x,y,visited:id===0,known:id===0?2:0,planets,contacts,fragment:[2,5,8,12,14].includes(id),edges:[]});
+ }
+ function edge(a,b){if(systems[a].edges.some(e=>e.to===b))return;const cost=12+Math.floor(rnd()*9), days=2+Math.floor(rnd()*2), danger=['storm','belt','derelict'].includes(systems[b].type);systems[a].edges.push({to:b,cost,days,danger});systems[b].edges.push({to:a,cost,days,danger});}
+ for(let c=0;c<4;c++) for(let r=0;r<4;r++){const id=c*4+r;if(r<3)edge(id,id+1);if(c<3){edge(id,id+4);if(r<3&&rnd()>.35)edge(id,id+5);if(r>0&&rnd()>.55)edge(id,id+3);}}
+ for(const e of systems[0].edges)systems[e.to].known=1;
+ return systems;
 }
-export const descriptions = {ocean:'A living ocean hums beneath the cloud bands.',rock:'Ancient mineral seams catch the scanner light.',ice:'Subsurface ice can be refined into fuel.',gas:'The upper atmosphere is rich in drive fuel.',desert:'Glass dunes preserve a forgotten transmission.',lava:'A hot crust hides a lattice of rare metals.',ruin:'A signal older than the stars answers back.'};

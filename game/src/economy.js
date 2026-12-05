@@ -1,11 +1,6 @@
-// Station services and jump-route costs.
+// Jump costs, salvage conversion, repairs and station services.
 import { addLog, say } from './log.js';
-export function refuel(s) {if(s.data<15){say(s,'INSUFFICIENT DATA','A fuel transfer costs 15 data.');return false;}if(s.fuel>=s.maxFuel-1){say(s,'TANK FULL','Fuel reserves are already full.');return false;}s.data-=15;s.fuel=s.maxFuel;addLog(s,'TANKS TOPPED OFF','Station tender delivered a full fuel load.','STATION');return true;}
-export function upgrade(s) {if(s.data<40){say(s,'INSUFFICIENT DATA','A tank upgrade costs 40 data.');return false;}s.data-=40;s.maxFuel+=30;s.fuel+=30;s.scanner++;s.upgrades++;addLog(s,'LANTERN UPGRADED','Tank capacity +30; scan range extended.','STATION');return true;}
-export function jump(s,target) {
- if(Math.abs(target-s.system)!==1){say(s,'NO DIRECT ROUTE','Choose an adjacent system.');return false;}
- if(target>s.system && !s.systems[s.system].planets.some(p=>p.sampled)){say(s,'ROUTE UNCONFIRMED','Sample a world here to open the next route.');return false;}
- if(s.fuel<24){say(s,'INSUFFICIENT FUEL','A jump requires 24 fuel.');return false;}
- s.fuel-=24;s.days+=3;s.system=target;const sys=s.systems[target];sys.visited=true;sys.known=true;if(s.systems[target+1])s.systems[target+1].known=true;
- s.ship.x=-380;s.ship.y=120;s.ship.vx=35;s.ship.vy=0;s.ship.angle=0;s.camera.x=s.ship.x;s.camera.y=s.ship.y;s.mode='flight';addLog(s,`${sys.name.toUpperCase()} ARRIVAL`,'New signatures await the survey scanner.','JUMP');return true;
-}
+export function routeCost(s,edge){return Math.ceil(edge.cost*(s.drive?.75:1));}
+export function jump(s,target){const edge=s.systems[s.system].edges.find(e=>e.to===target);if(!edge)return say(s,'NO DIRECT ROUTE','Select a linked system.');const cost=routeCost(s,edge);if(s.fuel<cost)return say(s,'INSUFFICIENT FUEL',`This jump needs ${cost} fuel.`);s.fuel-=cost;s.days+=edge.days;s.system=target;const sys=s.systems[target];sys.visited=true;sys.known=2;for(const e of sys.edges)s.systems[e.to].known=Math.max(1,s.systems[e.to].known);Object.assign(s.ship,{x:-100,y:30,vx:12,vy:0,angle:0});Object.assign(s.camera,{x:-100,y:30});s.target=null;s.autopilot=false;s.mode='flight';addLog(s,sys.name.toUpperCase()+' ARRIVAL',`${cost} fuel / ${edge.days} days. New contacts ahead.`, 'ROUTE');return true;}
+export function service(s,kind){if(kind==='refuel'){if(s.data<15)return say(s,'INSUFFICIENT DATA','Refuel costs 15 data.');s.data-=15;s.fuel=s.maxFuel;addLog(s,'TANKS TOPPED OFF','Tender filled the drive reserves.','STATION');}if(kind==='repair'){if(s.data<12)return say(s,'INSUFFICIENT DATA','Repairs cost 12 data.');s.data-=12;s.hull=100;addLog(s,'HULL REPAIRED','Station crews restored integrity.','STATION');}}
+export function refine(s){if(s.cargo<5)return say(s,'NO MINERALS','Salvage or survey ice to collect minerals.');s.cargo-=5;s.fuel=Math.min(s.maxFuel,s.fuel+18);s.days+=.5;addLog(s,'MINERALS REFINED','5 cargo converted to 18 fuel.','RESOURCE');}
