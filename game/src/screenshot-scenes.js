@@ -62,17 +62,21 @@ function visitStation(s, upgrade, contracts) {
   s.mode = 'flight';
 }
 
-// An opening system: a contract, salvage, a survey and a deep scan caught as the pulse sweeps out.
+// Two jumps out: the deep scan that recovers the first signal fragment, caught as the pulse sweeps out.
 function stageCover(s) {
-  visitStation(s, null, 1);
+  surveyAndHarvest(s);
+  visitStation(s, 1, 1);
+  jumpTo(s, 1);
+  surveyAndHarvest(s);
+  jumpTo(s, 2);
   scan(s);
   act(s, 'interact');
   scan(s);
   fly(s, 1.6);
   fly(s, 0.3, ['KeyA']);
-  fly(s, 0.7, ['KeyW']);
+  fly(s, 1.1, ['KeyW']);
   act(s, 'scan');
-  fly(s, 0.6, ['KeyW']);
+  fly(s, 0.3, ['KeyW']);
   s.zoom = s.zoomTarget = 0.8;
   s.surveyCardTime = 0;
 }

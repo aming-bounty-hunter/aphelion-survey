@@ -23,6 +23,7 @@ export function drawSpace(c, s) {
   const obstacles = uiObstacles(s);
   const star = at(STAR_POSITION.x, STAR_POSITION.y);
   drawStarCorona(c, star.x, star.y, z, s.system, s.elapsed, s.flare);
+  obstacles.push({ x: star.x - 70 * z, y: star.y - 70 * z, w: 140 * z, h: 140 * z });
   for (const r of [235, 360, 490, 620]) {
     c.strokeStyle = 'rgba(145, 206, 209, 0.17)';
     c.lineWidth = 1;
