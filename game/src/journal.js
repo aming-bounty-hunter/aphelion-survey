@@ -61,9 +61,9 @@ export function rateExpedition(s) {
 }
 
 export const JOURNAL_CATEGORIES = [
-  { id: 'worlds', title: 'WORLDS', blurb: 'Planet profiles from survey scans', total: 32, color: '#8fe6d6', icon: '◍' },
-  { id: 'life', title: 'LIFE', blurb: 'Species, colonies and fossils', total: 10, color: '#9ff0b4', icon: '❦' },
-  { id: 'relics', title: 'RELICS', blurb: 'Ruins, wrecks and artifacts', total: 10, color: '#f4cb8e', icon: '⌂' },
-  { id: 'signals', title: 'SIGNALS', blurb: 'Fragments, bearings and rumours', total: 8, color: '#ffb565', icon: '✦' },
-  { id: 'phenomena', title: 'PHENOMENA', blurb: 'Anomalies and stellar hazards', total: 8, color: '#d8bcff', icon: '✺' },
+  { id: 'worlds', title: 'Worlds', total: 32 },
+  { id: 'life', title: 'Life', total: 10 },
+  { id: 'relics', title: 'Relics', total: 10 },
+  { id: 'signals', title: 'Signals', total: 8 },
+  { id: 'phenomena', title: 'Phenomena', total: 8 },
 ];

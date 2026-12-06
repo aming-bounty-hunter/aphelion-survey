@@ -11,6 +11,12 @@ export function updateShip(s,keys,dt){const p=s.ship;let turn=(keys.has('KeyD')|
  if(brake&&s.fuel>0){p.vx*=Math.pow(.12,dt);p.vy*=Math.pow(.12,dt);s.fuel=Math.max(0,s.fuel-.7*dt);}
  for(const body of s.systems[s.system].planets){const dx=body.x-p.x,dy=body.y-p.y,d=Math.hypot(dx,dy)||1;if(d>body.r+25&&d<body.r+180){const pull=12000/(d*d);p.vx+=dx/d*pull*dt;p.vy+=dy/d*pull*dt;}}
  const speed=Math.hypot(p.vx,p.vy);if(speed>230){p.vx*=230/speed;p.vy*=230/speed;}p.x+=p.vx*dt;p.y+=p.vy*dt;
+ // The drift track: a point every quarter second, about twelve seconds of path.
+ s.trailClock = (s.trailClock || 0) + dt;
+ if (s.trailClock >= 0.25) {
+  s.trailClock = 0;
+  s.trail = [...(s.trail || []).slice(-47), { x: p.x, y: p.y }];
+ }
  for(const planet of s.systems[s.system].planets){const dx=p.x-planet.x,dy=p.y-planet.y,d=Math.hypot(dx,dy)||1,edge=planet.r+20;if(d<edge){const nx=dx/d,ny=dy/d,impact=-(p.vx*nx+p.vy*ny);p.x=planet.x+nx*edge;p.y=planet.y+ny*edge;if(impact>0){p.vx+=impact*1.2*nx;p.vy+=impact*1.2*ny;if(impact>80&&s.hazardCooldown===0){s.hull=Math.max(0,s.hull-7);s.shake=10;s.hazardCooldown=4;}}}}
  for(const a of s.particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt;}s.particles=s.particles.filter(a=>a.life>0).slice(-160);p.thrust=thrust;
 }

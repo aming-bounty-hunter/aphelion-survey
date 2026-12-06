@@ -38,23 +38,23 @@ const option = (label, detail, logTitle, result, apply) => ({ label, detail, log
 
 export const CREW_EVENTS = [
   {
-    id: 'drive-retune', crew: 'engineer', title: 'DRIVE RETUNE',
+    id: 'drive-retune', crew: 'engineer', title: 'Drive retune',
     text: 'Mira wants a day in the engine bay. She swears the jump coils are singing off-key.',
     options: [
-      option('GIVE HER THE DAY', '+1 day  /  next 2 jumps cost 4 less fuel', 'DRIVE RETUNED', 'Mira rebalanced the coils. The next two jumps run lean.', (s) => {
+      option('Give her the day', '+1 day · next 2 jumps cost 4 less fuel', 'Drive retuned', 'Mira rebalanced the coils. The next two jumps run lean.', (s) => {
         s.days += 1;
         s.retunedJumps = 2;
         adjustCrewMorale(s, 'engineer', 10, 'Proud of the retuned coils.');
       }),
-      option('PUSH ON', 'No delay  /  Mira morale −14', 'RETUNE DENIED', 'The coils keep their sour note. Mira is not pleased.',
-        (s) => adjustCrewMorale(s, 'engineer', -14, 'Still annoyed about the coils.')),
+      option('Push on', 'No delay · Mira morale −14', 'Retune refused', 'The coils keep their sour note. Mira says nothing.',
+        (s) => adjustCrewMorale(s, 'engineer', -14, 'Still sore about the coils.')),
     ],
   },
   {
-    id: 'spore-culture', crew: 'xeno', title: 'STOWAWAY SPORES', when: (s) => s.surfaceFinds > 0,
-    text: 'Ilse found spores clinging to the rover wheels and wants to culture them in the galley.',
+    id: 'spore-culture', crew: 'xeno', title: 'Stowaway spores', when: (s) => s.surfaceFinds > 0,
+    text: 'Ilse found spores on the rover wheels and wants to culture them in the galley.',
     options: [
-      option('CULTURE THEM', '+22 data  /  new life record  /  Teo morale −10', 'SPORES CULTURED', 'The spores bloom violet under the galley lamps.', (s) => {
+      option('Culture them', '+22 data · new life record · Teo morale −10', 'Spores cultured', 'The spores bloom violet under the galley lamps.', (s) => {
         s.data += 22;
         recordJournalEntry(s, 'life', 'life-wheel-spores', {
           title: 'Wheel Spores', subtitle: 'Cultured aboard the Lantern', art: { kind: 'species', type: 'spore', hue: 280 },
@@ -63,44 +63,44 @@ export const CREW_EVENTS = [
         adjustCrewMorale(s, 'medic', -10, 'Worried about the galley spores.');
         adjustCrewMorale(s, 'xeno', 8, 'Delighted with the spore culture.');
       }),
-      option('VENT THE SAMPLES', 'Safe galley  /  Ilse morale −14', 'SPORES VENTED', 'The airlock flashes violet. Ilse goes quiet.',
+      option('Vent the samples', 'Safe galley · Ilse morale −14', 'Spores vented', 'The airlock flashes violet. Ilse goes quiet.',
         (s) => adjustCrewMorale(s, 'xeno', -14, 'Mourning the vented spores.')),
     ],
   },
   {
-    id: 'letters-home', crew: 'medic', title: 'LETTERS HOME',
-    text: 'Teo asks to spend relay bandwidth so everyone can send a letter home before the deep jumps.',
+    id: 'letters-home', crew: 'medic', title: 'Letters home',
+    text: 'Teo asks for relay bandwidth so everyone can send a letter home before the deep jumps.',
     options: [
-      option('SEND THE LETTERS', '−10 data  /  whole crew morale +10', 'LETTERS SENT', 'Four letters ride the relay home. The cabin is warmer tonight.', (s) => {
+      option('Send the letters', '−10 data · whole crew morale +10', 'Letters sent', 'Four letters ride the relay home. The cabin is warmer tonight.', (s) => {
         s.data = Math.max(0, s.data - 10);
         adjustCrewMorale(s, 'all', 10, 'Wrote home.');
       }),
-      option('KEEP THE BANDWIDTH', 'Keep data  /  whole crew morale −6', 'RELAY KEPT CLEAR', 'The letters stay in a drawer. Nobody mentions it.',
+      option('Keep the bandwidth', 'Keep the data · crew morale −6', 'Relay kept clear', 'The letters stay in a drawer. Nobody mentions it.',
         (s) => adjustCrewMorale(s, 'all', -6, 'Wishes the letters had gone.')),
     ],
   },
   {
-    id: 'pilot-hunch', crew: 'pilot', title: "A PILOT'S HUNCH",
+    id: 'pilot-hunch', crew: 'pilot', title: "A pilot's hunch",
     text: 'Rook sees a pattern in the drift charts: quiet corridors linking the systems ahead.',
     options: [
-      option('TRUST ROOK', 'Chart every neighbouring system  /  Rook morale +8', 'CORRIDORS CHARTED', 'Rook was right. Neighbouring systems appear on the chart.', (s) => {
+      option('Trust Rook', 'Chart every neighbouring system · Rook morale +8', 'Corridors charted', 'Rook was right. The neighbours appear on the chart.', (s) => {
         for (const edge of s.systems[s.system].edges) {
           s.systems[edge.to].known = 2;
           for (const far of s.systems[edge.to].edges) s.systems[far.to].known = Math.max(1, s.systems[far.to].known);
         }
         adjustCrewMorale(s, 'pilot', 8, 'Vindicated by the corridors.');
       }),
-      option('STICK TO THE CHARTS', '+6 data from careful logs  /  Rook morale −8', 'CHARTS FOLLOWED', 'Careful logs add a little data. Rook sulks.', (s) => {
+      option('Stick to the charts', '+6 data from careful logs · Rook morale −8', 'Charts followed', 'Careful logs add a little data. Rook sulks.', (s) => {
         s.data += 6;
         adjustCrewMorale(s, 'pilot', -8, 'Thinks the hunch was right.');
       }),
     ],
   },
   {
-    id: 'signal-dreams', crew: 'xeno', title: 'SIGNAL DREAMS',
+    id: 'signal-dreams', crew: 'xeno', title: 'Signal dreams',
     text: 'Three of the crew dreamt the same tone last night. Ilse thinks the signal leaks through the hull.',
     options: [
-      option('RECORD THE DREAMS', '+15 data  /  new signal record  /  crew morale −4', 'DREAMS RECORDED', 'The transcripts share a rhythm with the fragments.', (s) => {
+      option('Record the dreams', '+15 data · new signal record · crew morale −4', 'Dreams recorded', 'The transcripts share a rhythm with the fragments.', (s) => {
         s.data += 15;
         recordJournalEntry(s, 'signals', 'signal-dreams', {
           title: 'The Shared Dream', subtitle: 'Recorded by the crew', art: { kind: 'signal', rings: 3 },
@@ -108,7 +108,7 @@ export const CREW_EVENTS = [
         });
         adjustCrewMorale(s, 'all', -4, 'Sleeping badly.');
       }),
-      option('SHIELD THE CABINS', '−3 fuel for shielding  /  crew morale +6', 'CABINS SHIELDED', 'The dreams stop. Everyone sleeps through the night.', (s) => {
+      option('Shield the cabins', '−3 fuel for shielding · crew morale +6', 'Cabins shielded', 'The dreams stop. Everyone sleeps through.', (s) => {
         s.fuel = Math.max(0, s.fuel - 3);
         adjustCrewMorale(s, 'all', 6, 'Rested.');
       }),

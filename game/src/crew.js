@@ -23,7 +23,7 @@ export function adjustCrewMorale(s, who, delta, note) {
     member.morale = Math.max(0, Math.min(100, member.morale + change));
     if (note) member.note = note;
     if (before >= SKILL_THRESHOLD && member.morale < SKILL_THRESHOLD) {
-      s.message = { title: member.role + ' SKILL OFFLINE', detail: member.name + ' is too shaken to work.', time: 4 };
+      s.message = { title: `${member.name.split(' ')[0]} is off duty`, detail: `Morale below ${SKILL_THRESHOLD}: the ${member.role.toLowerCase()} skill is offline.`, time: 4 };
     }
   }
 }

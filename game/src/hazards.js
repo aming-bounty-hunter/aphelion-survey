@@ -19,15 +19,15 @@ export function updateHazards(s, dt) {
     if (d > shard.size + 14) continue;
     shard.vx += (dx / d) * 30;
     shard.vy += (dy / d) * 30;
-    if (speed > 60) strike(s, 'DEBRIS STRIKE', 6, 1.5, 'Slow down to thread the field.');
+    if (speed > 60) strike(s, 'Debris strike', 6, 1.5, 'Brake to thread the field.');
   }
   const belt = sys.contacts.find((c) => c.type === 'belt');
-  if (Math.hypot(ship.x - belt.x, ship.y - belt.y) < 75 && speed > 65) strike(s, 'ASTEROID IMPACT', 9, 6, 'High speed through the belt.');
+  if (Math.hypot(ship.x - belt.x, ship.y - belt.y) < 75 && speed > 65) strike(s, 'Asteroid impact', 9, 6, 'Too fast through the belt.');
   if (sys.type === 'comet' && !sys.cometHarvest && s.elapsed > 2) {
     sys.cometHarvest = true;
     s.cargo = Math.min(s.maxCargo, s.cargo + 5);
-    addLog(s, 'COMET TAIL SAMPLED', 'Icy grains gathered from the passing tail.', 'RESOURCE');
-    record(s, 'comet', 'Luminous Comet', 'Tail sampled in passing', 'A wandering comet sheds a tail of bright mineral grains that the hold scoops up.');
+    addLog(s, 'Comet tail sampled', 'Icy grains scooped from the passing tail.', 'RESOURCE');
+    record(s, 'comet', 'Luminous Comet', 'Tail sampled in passing', 'A wandering comet sheds bright mineral grains; the hold scoops them up.');
   }
   const planet = sys.planets[0];
   const close = Math.hypot(ship.x - planet.x, ship.y - planet.y) - planet.r;
@@ -35,8 +35,8 @@ export function updateHazards(s, dt) {
     sys.assist = true;
     const boost = sys.type === 'gravity' ? 10 : 5;
     s.fuel = Math.min(s.maxFuel, s.fuel + boost);
-    addLog(s, 'GRAVITY ASSIST', `A close pass saved ${boost} fuel.`, 'ROUTE');
-    if (sys.type === 'gravity') record(s, 'lens', 'Gravity Well', 'Slingshot past a dense world', 'Starlight bends into rings around the primary. A fast pass here refunds a jump\'s worth of fuel.');
+    addLog(s, 'Gravity assist', `A close pass saved ${boost} fuel.`, 'ROUTE');
+    if (sys.type === 'gravity') record(s, 'lens', 'Gravity Well', 'Slingshot past a dense world', 'Starlight bends into rings around the primary. A fast pass refunds a jump of fuel.');
   }
 }
 
@@ -48,9 +48,12 @@ export function spawnDebrisField(s, sys) {
   sys.debris = Array.from({ length: 30 }, () => {
     const angle = r() * Math.PI * 2;
     const distance = 60 + r() * 170;
-    return { x: wreck.x + Math.cos(angle) * distance, y: wreck.y + Math.sin(angle) * distance * 0.7, vx: (r() - 0.5) * 14, vy: (r() - 0.5) * 10, a: r() * 6.28, spin: (r() - 0.5) * 1.6, size: 5 + r() * 9 };
+    return {
+      x: wreck.x + Math.cos(angle) * distance, y: wreck.y + Math.sin(angle) * distance * 0.7,
+      vx: (r() - 0.5) * 14, vy: (r() - 0.5) * 10, a: r() * 6.28, spin: (r() - 0.5) * 1.6, size: 5 + r() * 9,
+    };
   });
-  record(s, 'debris', 'Debris Field', 'Tumbling hull plates', 'A slow cloud of torn plating circles the wreck. Ships that brake can thread it unharmed.');
+  record(s, 'debris', 'Debris Field', 'Tumbling hull plates', 'A slow cloud of torn plating circles the wreck. Ships that brake pass through unharmed.');
 }
 
 function strike(s, title, damage, cooldown, advice) {

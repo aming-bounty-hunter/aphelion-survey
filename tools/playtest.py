@@ -8,7 +8,7 @@ flare, branching jumps, fragment triangulation and the final signal. A careless 
 import argparse
 from statistics import median
 from playwright.sync_api import sync_playwright
-from survey_state import STATE_JS
+from survey_state import STATE_JS, wait_ready
 
 ROUTE = (1, 2, 1, 5, 4, 8, 12, 13, 14, 15)
 
@@ -113,7 +113,7 @@ def play_winning_run(page, seed):
     pilot.snap('station')
     pilot.key('4')
     st = pilot.state()
-    assert any('EFFICIENT DRIVE' in e['title'] for e in st['log'])
+    assert any('Efficient drive' in e['title'] for e in st['log'])
     offers = st['contracts']['offers']['0']
     route = set(ROUTE)
     picks = [i for i, o in enumerate(offers) if o['kind'] in ('survey', 'recover') and o['system'] in route]
@@ -167,7 +167,7 @@ def play_winning_run(page, seed):
     pilot.hold('e', 1500)
     st = pilot.state()
     assert st['mode'] == 'flight', st['mode']
-    assert any(e['title'] == 'LAB ANALYSIS' for e in st['log'][:3]), st['log'][:3]
+    assert any(e['title'] == 'Lab analysis' for e in st['log'][:3]), st['log'][:3]
     # Anomaly choice.
     anomaly = next(c for c in st['systems'][0]['contacts'] if c['type'] == 'anomaly')
     pilot.autopilot_to(anomaly['x'], anomaly['y'], 8000)
@@ -190,7 +190,7 @@ def play_winning_run(page, seed):
             pilot.advance(8000)
             pilot.snap('flare-warning')
             pilot.advance(6000)
-            assert any(e['title'] in ('SOLAR FLARE', 'FLARE WEATHERED') for e in pilot.state()['log'][:4])
+            assert any(e['title'] in ('Flare hit the hull', 'Flare weathered') for e in pilot.state()['log'][:4])
             pilot.events['flares'] += 1
         probe = next((c for c in node['contacts'] if c['type'] == 'probe' and not c['used']), None)
         if probe:
@@ -292,7 +292,7 @@ def play_vault_run(page, seed):
         land_and_sample(pilot, 'vault' if stop == vault['system'] else 'glyph')
     st = pilot.state()
     assert st['vault']['opened'] and len(st['vault']['keys']) == 2, st['vault']
-    assert any(e['title'] == 'THE VAULT OPENS' for e in st['log']), st['log'][:4]
+    assert any(e['title'] == 'The vault opens' for e in st['log']), st['log'][:4]
     assert st['bearings'] >= 1 and st['fragments'] >= 1, (st['bearings'], st['fragments'])
     print('VAULT', seed, {'keys': st['vault']['keySystems'], 'vault': st['vault']['system'], 'fuel': round(st['fuel'], 1),
                           'days': round(st['days'], 1), 'bearings': st['bearings']})
@@ -332,6 +332,7 @@ def play_careless_run(pilot, seed):
 def measure_fps(browser, port, query, setup_keys):
     page = browser.new_page(viewport={'width': 1280, 'height': 800})
     page.goto(f'http://127.0.0.1:{port}/{query}', wait_until='load')
+    wait_ready(page)
     for k in setup_keys:
         page.keyboard.press(k)
     page.wait_for_timeout(400)
@@ -363,6 +364,7 @@ def main():
             page.on('requestfailed', lambda req: failed.append(req.url))
             page.clock.install()
             page.goto(url + f'?seed={seed}', wait_until='load')
+            wait_ready(page)
             pilot = play_winning_run(page, seed)
             play_careless_run(pilot, seed)
             page.close()
@@ -371,6 +373,7 @@ def main():
             page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
             page.clock.install()
             page.goto(url + f'?seed={seed}', wait_until='load')
+            wait_ready(page)
             page.clock.run_for(300)
             play_vault_run(page, seed)
             page.close()

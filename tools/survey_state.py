@@ -1,11 +1,13 @@
 """The JSON-safe view of the running expedition that the playtest and screenshot tools read."""
+import time
 
 STATE_JS = '''() => {
   const { world: s, frames } = window.surveyWorld();
   const pick = (keys) => Object.fromEntries(keys.map((k) => [k, s[k]]));
   return {
     ...pick(['mode', 'seed', 'system', 'fuel', 'maxFuel', 'hull', 'data', 'cargo', 'fragments', 'days', 'jumps', 'zoom',
-      'autopilot', 'crewEvent', 'originFixed', 'log', 'vault', 'flare', 'hotspots', 'labelBoxes']),
+      'autopilot', 'crewEvent', 'originFixed', 'log', 'vault', 'flare', 'hotspots']),
+    labelBoxes: (s.labelBoxes || []).map(({ x, y, w, h }) => ({ x, y, w, h })),
     frames,
     ship: { ...s.ship },
     camera: { ...s.camera },
@@ -21,3 +23,11 @@ STATE_JS = '''() => {
       planets: sys.planets.map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, r: p.r, level: p.level })) })),
   };
 }'''
+
+
+def wait_ready(page, seconds=10):
+    """The game starts once its fonts load; wait in real time for its hooks (works under a fake page clock)."""
+    deadline = time.time() + seconds
+    while not page.evaluate('() => Boolean(window.surveyWorld)'):
+        assert time.time() < deadline, 'game never became ready'
+        time.sleep(0.05)

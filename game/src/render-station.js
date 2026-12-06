@@ -1,66 +1,63 @@
-// Anchorage screen: refuel, repair, drive upgrades and the contract board that pulls routes outward.
-import { PALETTE as P, KIND_COLORS, drawText, drawPanel, drawFittedText, drawWrapped, drawKeyHint, drawBar,
-  roundRectPath } from './ui-kit.js';
+// Anchorage ledger: refuel, repair, drive upgrades and the guild contract board that pulls routes outward.
+import { INK, drawText, drawLabel, drawFitted, drawWrapped, drawKey, drawKeyRow, drawStamp, drawPaper, drawTickGauge, line,
+  fillCircle, setFont } from './draw-kit.js';
 import { upgrades, repairCost } from './economy.js';
 import { offerStationContracts, MAX_ACTIVE_CONTRACTS } from './contracts.js';
 import { averageMorale } from './crew.js';
 import { drawMessage } from './render-hud.js';
 
 export function renderStationServices(c, s) {
-  c.fillStyle = 'rgba(2, 10, 19, 0.8)';
-  c.fillRect(0, 64, 1280, 698);
-  drawPanel(c, 120, 84, 1040, 660, P.teal, 'rgba(6, 20, 32, 0.97)');
-  drawText(c, s.systems[s.system].name.toUpperCase() + '  ANCHORAGE', 156, 128, 16, P.teal, 800);
-  drawText(c, 'STATION SERVICES', 156, 170, 34, P.ink, 850);
-  drawText(c, `${s.data} ◈ DATA`, 1124, 134, 26, P.gold, 850, 'right');
-  drawText(c, `FUEL ${Math.ceil(s.fuel)}/${s.maxFuel}  ·  HULL ${Math.ceil(s.hull)}%  ·  CARGO ${s.cargo}`, 1124, 166, 16, P.muted, 700, 'right');
-  drawText(c, 'SERVICES', 156, 222, 18, P.gold, 850);
+  c.fillStyle = 'rgba(7, 9, 16, 0.7)';
+  c.fillRect(0, 0, 1280, 800);
+  drawPaper(c, 96, 60, 1088, 690, 0.003);
+  drawLabel(c, `${s.systems[s.system].name} anchorage`, 146, 118, INK.stamp);
+  drawText(c, 'Station ledger', 142, 168, 52, SEPIA, 'italic');
+  drawText(c, String(s.data), 1130, 160, 40, SEPIA, 'mono', 'right');
+  drawText(c, `data to spend · fuel ${Math.ceil(s.fuel)}/${s.maxFuel} · hull ${Math.ceil(s.hull)}%`, 1130, 186, 16, UMBER, 'mono', 'right');
+  line(c, 146, 204, 1130, 204, 'rgba(43, 34, 25, 0.35)');
+  drawText(c, 'Services', 146, 248, 28, SEPIA, 'italic');
   const repair = repairCost(s);
-  drawShopRow(c, s, 238, ['1', 'REFUEL TANK', 'Fill the drive reserves', '15 DATA', s.fuel >= s.maxFuel - 1, 'service', 'refuel']);
-  drawShopRow(c, s, 300, ['2', 'REPAIR HULL', repair < 12 ? 'Mira halves the yard bill' : 'Yard crews restore plating', `${repair} DATA`, s.hull >= 100, 'service', 'repair']);
-  drawText(c, 'UPGRADES', 156, 380, 18, P.gold, 850);
-  upgrades.forEach((u, i) => drawShopRow(c, s, 396 + i * 62, [String(i + 3), u.name, u.detail, `${u.cost} DATA`, Boolean(s[u.key]), 'upgrade', i]));
-  drawContractBoard(c, s, 660, 204);
-  drawKeyHint(c, '1–7', 'BUY', 156, 718, 16);
-  drawKeyHint(c, '8 9 0', 'ACCEPT CONTRACT', 260, 718, 16);
-  drawKeyHint(c, 'F', 'LEAVE', 480, 718, 16);
-  if (s.message && s.message.time > 0) drawMessage(c, s.message, 736);
+  drawLedgerRow(c, s, 268, ['1', 'Refuel the tank', 15, s.fuel >= s.maxFuel - 1, 'service', 'refuel']);
+  drawLedgerRow(c, s, 314, ['2', repair < 12 ? 'Repair hull (Mira helps)' : 'Repair the hull', repair, s.hull >= 100, 'service', 'repair']);
+  drawText(c, 'Drive upgrades', 146, 398, 28, SEPIA, 'italic');
+  upgrades.forEach((u, i) => drawLedgerRow(c, s, 418 + i * 46, [String(i + 3), u.name, u.cost, Boolean(s[u.key]), 'upgrade', i, u.detail]));
+  drawContractBoard(c, s, 680, 228);
+  drawKeyRow(c, [['1–7', 'buy'], ['8 9 0', 'take a contract'], ['F', 'undock']], 146, 716, SEPIA, UMBER);
+  if (s.message && s.message.time > 0) drawMessage(c, s.message, 772);
 }
 
-const KIND_ICONS = { survey: '◎', recover: '⌖', sample: '❦' };
+const SEPIA = INK.sepia;
+const UMBER = INK.umber;
 
-function drawShopRow(c, s, y, [key, name, detail, cost, done, action, arg]) {
-  c.fillStyle = done ? 'rgba(80, 110, 110, 0.12)' : 'rgba(143, 230, 214, 0.07)';
-  roundRectPath(c, 156, y, 470, 54, 6);
-  c.fill();
-  drawKeyHint(c, key, '', 166, y + 34, 18);
-  drawText(c, name, 208, y + 24, 18, done ? P.dim : P.ink, 800);
-  drawFittedText(c, detail, 208, y + 45, 300, 16, P.muted, 600);
-  drawText(c, done ? 'DONE' : cost, 612, y + 34, 17, done ? P.dim : P.gold, 850, 'right');
-  if (!done) s.hotspots.push({ x: 156, y, w: 470, h: 54, action, arg });
+// One ledger line: key, item and detail, dot leaders, then the price (or "fitted" once bought).
+function drawLedgerRow(c, s, y, [key, name, cost, done, action, arg, detail]) {
+  drawKey(c, key, '', 146, y + 24, done ? UMBER : SEPIA, UMBER);
+  const nameWidth = drawText(c, name, 190, y + 24, 18, done ? UMBER : SEPIA);
+  if (done) line(c, 190, y + 18, 190 + nameWidth, y + 18, UMBER, 1.5);
+  if (detail) drawText(c, detail, 190, y + 44 - 2, 16, UMBER);
+  setFont(c, 16);
+  for (let x = 198 + nameWidth; x < 540; x += 9) fillCircle(c, x, y + 20, 1, 'rgba(43, 34, 25, 0.35)');
+  drawText(c, done ? 'fitted' : `${cost} data`, 620, y + 24, 18, done ? UMBER : s.data >= cost ? SEPIA : INK.stamp, 'mono', 'right');
+  if (!done) s.hotspots.push({ x: 140, y, w: 490, h: 44, action, arg });
 }
 
 function drawContractBoard(c, s, x, y) {
-  drawText(c, 'CONTRACT BOARD', x, y + 18, 18, KIND_COLORS.CONTRACT, 850);
-  drawText(c, `${s.contracts.active.length} / ${MAX_ACTIVE_CONTRACTS} ACTIVE`, x + 460, y + 18, 16, P.muted, 800, 'right');
+  drawText(c, 'Guild contracts', x, y + 20, 28, SEPIA, 'italic');
+  drawText(c, `${s.contracts.active.length} of ${MAX_ACTIVE_CONTRACTS} active`, x + 450, y + 18, 16, UMBER, 'mono', 'right');
   offerStationContracts(s, s.system).forEach((contract, i) => {
-    const top = y + 34 + i * 150;
-    const active = contract.status === 'active';
-    c.fillStyle = active ? 'rgba(255, 224, 138, 0.12)' : 'rgba(143, 230, 214, 0.06)';
-    roundRectPath(c, x, top, 460, 138, 8);
-    c.fill();
-    c.strokeStyle = active ? KIND_COLORS.CONTRACT : P.line;
-    c.lineWidth = 1.5;
-    c.stroke();
-    drawText(c, KIND_ICONS[contract.kind] || '✦', x + 22, top + 40, 30, KIND_COLORS.CONTRACT, 800);
-    drawFittedText(c, contract.title, x + 58, top + 30, 380, 18, P.ink, 850);
-    drawWrapped(c, contract.text, x + 58, top + 54, 386, 21, 16, P.muted, 500, 2);
-    drawText(c, `+${contract.reward.data} DATA${contract.reward.fuel ? `  ·  +${contract.reward.fuel} FUEL` : ''}`, x + 58, top + 120, 17, P.gold, 850);
+    const top = y + 40 + i * 136;
+    c.fillStyle = 'rgba(120, 95, 60, 0.12)';
+    c.fillRect(x, top, 450, 124);
+    line(c, x, top, x + 450, top, 'rgba(43, 34, 25, 0.35)');
+    drawFitted(c, contract.title, x + 16, top + 34, 300, 24, SEPIA, 'italic');
+    drawWrapped(c, contract.text, x + 16, top + 60, 418, 21, 16, UMBER, 'mono', 2);
+    drawText(c, `pays ${contract.reward.data} data${contract.reward.fuel ? ` + ${contract.reward.fuel} fuel` : ''}`, x + 16, top + 110, 16, INK.stamp);
     if (contract.status === 'offered') {
-      drawKeyHint(c, i === 2 ? '0' : String(8 + i), 'ACCEPT', x + 340, top + 120, 16);
-      s.hotspots.push({ x, y: top, w: 460, h: 138, action: 'contract', arg: i });
-    } else drawText(c, active ? 'ACTIVE' : 'PAID', x + 440, top + 120, 17, active ? KIND_COLORS.CONTRACT : P.green, 850, 'right');
+      drawKey(c, i === 2 ? '0' : String(8 + i), 'take', x + 350, top + 110, SEPIA, UMBER);
+      s.hotspots.push({ x, y: top, w: 450, h: 124, action: 'contract', arg: i });
+    } else drawStamp(c, contract.status === 'active' ? 'TAKEN' : 'PAID', x + 380, top + 40, INK.stamp, -0.12, 18);
   });
-  drawText(c, 'CREW SHORE LEAVE', x, y + 500, 16, P.muted, 800);
-  drawBar(c, x + 170, y + 489, 290, 8, averageMorale(s) / 100, P.green);
+  drawText(c, 'Crew morale', x, y + 470, 16, UMBER);
+  drawTickGauge(c, x + 140, y + 470, 230, averageMorale(s) / 100, SEPIA, 20);
+  drawText(c, String(averageMorale(s)), x + 450, y + 470, 18, SEPIA, 'mono', 'right');
 }

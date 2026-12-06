@@ -1,34 +1,36 @@
-// Original survey notes and anomaly profiles give each system its own expedition history.
-export const fieldNotes=[
- 'A living ocean hides a repeating pulse beneath its tides.',
- 'The dunes keep the outline of a city no map remembers.',
- 'A choir of ice fractures rings under the polar night.',
- 'Cloud shadows race across a sea of liquid silver.',
- 'The crust glows around a lattice of buried metal.',
- 'Black pebbles carry the magnetism of a vanished moon.',
- 'A stone antenna waits for a voice from another age.',
- 'The belt holds a trail of hand-cut fragments.',
- 'A ship graveyard drifts in formation around a cold star.',
- 'A blue haze swallows the scanner pulse and returns it late.',
- 'Lightning draws brief coastlines across the cloud tops.',
- 'A frozen lake contains the shadow of a vast spiral.',
- 'Dust moves against the wind near the old landing field.',
- 'The station tender has painted stars on its airlock.',
- 'A chain of craters traces an impossible straight line.',
- 'The comet sheds a thin tail of luminous mineral grains.',
- 'A ring of glass marks the place where something landed.',
- 'An abandoned relay answers in three different voices.',
- 'A mountain casts its shadow across an empty crater sea.',
- 'Deep radar finds a river that has not flowed for ages.',
- 'A metallic seed rests beneath layers of blue salt.',
- 'A slow pulse comes from the night side of the world.',
+// Field notes, anomaly profiles, the life the survey can catalogue, and what each surface site adds to the journal.
+
+// One line per survey, written by the crew as they read the returns.
+export const fieldNotes = [
+  'A living ocean hides a pulse under its tides.',
+  'The dunes keep the outline of a city no map shows.',
+  'Ice fractures ring like a choir in the polar night.',
+  'Cloud shadows race over a sea of liquid silver.',
+  'The crust glows around a lattice of buried metal.',
+  'Black pebbles hold the magnetism of a lost moon.',
+  'A stone antenna waits for a voice from another age.',
+  'Hand-cut fragments trail through the belt.',
+  'Old hulls drift in formation around a cold star.',
+  'Lightning draws brief coastlines on the cloud tops.',
+  'A frozen lake holds the shadow of a vast spiral.',
+  'A chain of craters runs in a perfect straight line.',
+  'A ring of glass marks where something once landed.',
+  'An old relay answers in three different voices.',
+  'A mountain shadows a dry crater sea.',
+  'Radar finds a river bed that last ran an age ago.',
+  'A slow pulse rises from the night side.',
+  'A metal seed rests under layers of blue salt.',
 ];
-export const anomalyProfiles=[
- {name:'WHISPERING FOLD',intro:'The fold carries a route through impossible space.',risk:'Gain 18 fuel and 35 data; lose 12 hull.',safe:'Gain 18 data safely; spend an extra day.'},
- {name:'RESONANT ENGINE',intro:'An abandoned engine is still gathering stellar wind.',risk:'Recover fuel and data; radiation damages the hull.',safe:'Record its design safely, at the cost of time.'},
- {name:'MEMORY TIDE',intro:'The signal is replaying a lost expedition’s last bearing.',risk:'Follow the echo for fuel and charted routes; risk hull.',safe:'Listen from a distance and preserve the crew.'},
- {name:'GLASS CURRENT',intro:'Bright fragments orbit a tear in the local gravity field.',risk:'Cross the current for fuel; the hull takes damage.',safe:'Map its motion for data and spend an extra day.'}
+
+// Every anomaly pays the same (see anomalies.js); each has its own story and its own two verbs.
+export const anomalyProfiles = [
+  { name: 'Whispering Fold', intro: 'The fold carries a lane through impossible space.', dive: 'Dive into the fold', watch: 'Observe from a distance' },
+  { name: 'Resonant Engine', intro: 'An abandoned engine still drinks the stellar wind.', dive: 'Tap the engine', watch: 'Record its design' },
+  { name: 'Memory Tide', intro: "The signal replays a lost crew's last bearing.", dive: 'Follow the echo', watch: 'Listen from afar' },
+  { name: 'Glass Current', intro: 'Bright shards orbit a tear in local gravity.', dive: 'Cross the current', watch: 'Map its motion' },
 ];
+
+export const ANOMALY_TERMS = ['+18 fuel · +35 data · neighbours charted · hull −12', '+18 data · costs an extra day'];
 
 // Life the survey can catalogue: one species seen from orbit and one found as fossils, per world type.
 export function speciesFor(worldType, variant) {
@@ -36,13 +38,13 @@ export function speciesFor(worldType, variant) {
   return pair[variant % pair.length];
 }
 
-export const LIFE_FORMS = {
+const LIFE_FORMS = {
   ocean: [
-    { name: 'Tide Lanterns', detail: 'Bioluminescent mats that pulse in time with the distant signal.', hue: 172 },
-    { name: 'Glass Medusae', detail: 'Transparent drifters whose bells refract the sunrise into rings.', hue: 196 },
+    { name: 'Tide Lanterns', detail: 'Glowing mats that pulse in time with the distant signal.', hue: 172 },
+    { name: 'Glass Medusae', detail: 'Clear drifters whose bells split the sunrise into rings.', hue: 196 },
   ],
   ice: [
-    { name: 'Rime Choir', detail: 'Hollow ice reeds that ring in chords whenever the wind turns.', hue: 188 },
+    { name: 'Rime Choir', detail: 'Hollow ice reeds that sound a chord whenever the wind turns.', hue: 188 },
     { name: 'Frost Weavers', detail: 'Lattice crystals that copy their own shape across the ice.', hue: 210 },
   ],
   desert: [
@@ -50,20 +52,20 @@ export const LIFE_FORMS = {
     { name: 'Salt Spirals', detail: 'Fossil colonies that grew in rings for a million quiet years.', hue: 28 },
   ],
   lava: [
-    { name: 'Ember Moss', detail: 'A rust-red moss that only grows on freshly cooled basalt.', hue: 14 },
+    { name: 'Ember Moss', detail: 'A rust-red moss that grows only on fresh basalt.', hue: 14 },
     { name: 'Cinder Grazers', detail: 'Slow fossil beasts with teeth of crystallised metal.', hue: 22 },
   ],
   rock: [
-    { name: 'Mirror Lichen', detail: 'Lichen that flashes reflected starlight in patient patterns.', hue: 96 },
+    { name: 'Mirror Lichen', detail: 'Lichen that flashes starlight back in patient patterns.', hue: 96 },
     { name: 'Gloam Shells', detail: 'Burrowing shells that hoard metal grains in spiral vaults.', hue: 58 },
   ],
   gas: [
-    { name: 'Drift Medusae', detail: 'Gas-bag organisms riding the storm bands far above the haze.', hue: 320 },
+    { name: 'Drift Medusae', detail: 'Gas-bag creatures riding the storm bands above the haze.', hue: 320 },
     { name: 'Ion Kites', detail: 'Charged filaments that hang for days in the upper air.', hue: 268 },
   ],
   ruin: [
-    { name: 'Keeper Vines', detail: 'Vines that grow only along the old carved walls, like guards.', hue: 136 },
-    { name: 'Hollow Seeds', detail: 'Dormant pods holding a genome built on a different chemistry.', hue: 150 },
+    { name: 'Keeper Vines', detail: 'Vines that grow only along the carved walls, like guards.', hue: 136 },
+    { name: 'Hollow Seeds', detail: 'Dormant pods holding a genome of another chemistry.', hue: 150 },
   ],
 };
 
@@ -75,6 +77,4 @@ export const SITE_RECORDS = {
   probe: { category: 'relics', subtitle: 'Lost machine', art: 'probe' },
   beacon: { category: 'signals', subtitle: 'Ancient beacon', art: 'beacon' },
   cache: { category: 'relics', subtitle: 'Buried cache', art: 'cache' },
-  glyph: { category: 'relics', subtitle: 'Vault key', art: 'key' },
-  vault: { category: 'relics', subtitle: 'Sealed vault', art: 'lens' },
 };

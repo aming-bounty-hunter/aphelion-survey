@@ -1,4 +1,4 @@
-// Boots the expedition, wires input and sound, and paints whichever screen the voyage is on.
+// Boots the expedition once the two typefaces are ready, wires input and sound, and paints the current screen.
 import { createWorld, stepWorld } from './world.js';
 import { drawSpace } from './render-space.js';
 import { drawHud, drawBanner } from './render-hud.js';
@@ -46,6 +46,10 @@ function runFrame(now) {
   frames++;
   requestAnimationFrame(runFrame);
 }
+
+// Canvas text needs the faces loaded first, or the first frames and every measurement would use a fallback.
+await Promise.all(['48px "Instrument Serif"', 'italic 48px "Instrument Serif"', '600 16px "IBM Plex Mono"']
+  .map((face) => document.fonts.load(face)));
 
 const ctx = document.querySelector('#game').getContext('2d');
 const params = new URLSearchParams(location.search);

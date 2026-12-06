@@ -82,19 +82,21 @@ function stageCover(s) {
   s.surveyCardTime = 0;
 }
 
-// An ocean landing under the ringed giant: two samples taken and the drone flying ahead at dusk.
+// An ocean landing under the ringed giant at dusk: two samples in the case, the third being taken, the drone aloft.
 function stageSurface(s) {
   scan(s);
   act(s, 'interact');
   scan(s);
   const ocean = s.systems[0].planets.find((p) => p.type === 'ocean');
   if (!landAndSample(s, ocean, 2)) return;
-  driveTo(s, s.rover.x + 150);
+  const next = s.surface.sites.find((x) => !x.hidden && !x.sampled);
+  driveTo(s, next.x);
+  fly(s, 0.5);
   act(s, 'drone');
-  fly(s, 1.1, ['KeyD']);
+  fly(s, 0.6, ['KeyE']);
   s.event = null;
   // The local clock is set to the moment the sun touches the ridge.
-  s.surface.clock = ((((0.49 - s.surface.dayPhase) % 1) + 1) % 1) * DAY_LENGTH_SECONDS;
+  s.surface.clock = ((((0.48 - s.surface.dayPhase) % 1) + 1) % 1) * DAY_LENGTH_SECONDS;
 }
 
 // Mid-voyage chart: two bearings cast, contracts on the board, the vault rumoured and a route selected.

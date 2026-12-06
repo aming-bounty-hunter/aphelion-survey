@@ -21,7 +21,7 @@ export function updateSolarFlare(s, dt) {
   const shelter = shelteringWorld(s);
   if (shelter) {
     flare.weathered++;
-    addLog(s, 'FLARE WEATHERED', 'Sheltered in the shadow of ' + shelter.name + '.', 'HAZARD');
+    addLog(s, 'Flare weathered', `Sheltered in the shadow of ${shelter.name}.`, 'HAZARD');
     recordJournalEntry(s, 'phenomena', 'flare-' + s.system, {
       title: 'Flare at ' + s.systems[s.system].name, subtitle: 'Weathered in a planetary shadow', art: { kind: 'phenomenon', type: 'flare' },
       detail: 'The star erupted while the Lantern hid behind ' + shelter.name + '. The shadow held.',
@@ -33,7 +33,7 @@ export function updateSolarFlare(s, dt) {
   s.hull = Math.max(0, s.hull - damage);
   s.shake = 14;
   celebrateDiscovery(s, 'hazard');
-  addLog(s, 'SOLAR FLARE', `Caught in the open: hull −${damage}. Shelter behind a world.`, 'HAZARD');
+  addLog(s, 'Flare hit the hull', `Caught in the open: hull −${damage}. Hide behind a world.`, 'HAZARD');
 }
 
 export function isShelteredFromStar(s) {

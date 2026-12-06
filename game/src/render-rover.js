@@ -1,106 +1,139 @@
-// Surface vehicles and markers: the rover with headlight and dust, the lander, the drone and site beacons.
-import { fillCircle, strokeCircle, fillShape, strokeShape, drawGlow } from './ui-kit.js';
+// Surface vehicles and markers: the six-wheeled rover, the lander, the scanner drone, site beacons, dust and sample motes.
+import { INK, fillCircle, strokeCircle, fillShape, strokeShape, drawGlow, line } from './draw-kit.js';
 
-export function drawRover(c, x, y, tilt, facing, darkness, time) {
+export function drawRover(c, x, y, tilt, facing, darkness, time, speed = 0) {
   c.save();
   c.translate(x, y);
   c.rotate(tilt);
   c.scale(facing, 1);
   if (darkness > 0.05) {
     c.globalCompositeOperation = 'lighter';
-    const beam = c.createLinearGradient(56, -24, 420, 10);
-    beam.addColorStop(0, `rgba(255, 244, 200, ${0.55 * darkness})`);
-    beam.addColorStop(1, 'rgba(255, 244, 200, 0)');
-    fillShape(c, [56, -28, 430, -110, 430, 60, 56, -18], beam);
+    const beam = c.createLinearGradient(60, -30, 470, 20);
+    beam.addColorStop(0, `rgba(255, 236, 200, ${0.5 * darkness})`);
+    beam.addColorStop(1, 'rgba(255, 236, 200, 0)');
+    fillShape(c, [60, -34, 480, -120, 480, 70, 60, -24], beam);
     c.globalCompositeOperation = 'source-over';
   }
-  c.fillStyle = 'rgba(1, 10, 15, 0.4)';
+  c.fillStyle = 'rgba(5, 6, 10, 0.45)';
   c.beginPath();
-  c.ellipse(0, 6, 66, 9, 0, 0, Math.PI * 2);
+  c.ellipse(0, 4, 74, 8, 0, 0, Math.PI * 2);
   c.fill();
-  for (const dx of [-40, -14, 14, 40]) {
-    fillCircle(c, dx, -2, 12, '#16272f');
-    strokeCircle(c, dx, -2, 12, '#a8c2bc', 3);
-    const a = time * 6;
-    strokeShape(c, [dx - Math.cos(a) * 9, -2 - Math.sin(a) * 9, dx + Math.cos(a) * 9, -2 + Math.sin(a) * 9], '#6f8c88', 2, false);
+  const spin = time * speed * 0.08;
+  for (const dx of [-44, -2, 40]) {
+    strokeShape(c, [dx, -6, dx + (dx < 0 ? 12 : -12), -22], '#8a8274', 3, false);
+    fillCircle(c, dx, -6, 15, '#1c1a18');
+    strokeCircle(c, dx, -6, 15, '#cfc5ae', 3);
+    strokeCircle(c, dx, -6, 6, '#6f665a', 2);
+    for (let k = 0; k < 3; k++) {
+      const a = spin + (k * Math.PI) / 3;
+      line(c, dx - Math.cos(a) * 12, -6 - Math.sin(a) * 12, dx + Math.cos(a) * 12, -6 + Math.sin(a) * 12, '#4b4840', 1.5);
+    }
   }
-  strokeShape(c, [-40, -2, -27, -16, -14, -2], '#c9d8d0', 3, false);
-  strokeShape(c, [14, -2, 27, -16, 40, -2], '#c9d8d0', 3, false);
-  fillShape(c, ROVER_BODY, '#ddd2ad');
-  strokeShape(c, ROVER_BODY, '#f4f8e0', 2);
-  fillShape(c, ROVER_CABIN, '#49959a');
-  c.fillStyle = '#304b5a';
-  c.fillRect(-48, -46, 40, 6);
-  strokeShape(c, [-30, -38, -30, -66, -19, -74], '#d7ecdf', 2, false);
-  fillCircle(c, -19, -74, 4, Math.sin(time * 4) > 0 ? '#ffd38f' : '#c58f4d');
-  fillCircle(c, 56, -24, 4, '#fff6d8');
+  const body = c.createLinearGradient(0, -60, 0, -20);
+  body.addColorStop(0, '#f2ead6');
+  body.addColorStop(1, '#a89f8a');
+  fillShape(c, ROVER_BODY, body);
+  strokeShape(c, ROVER_BODY, '#2b2620', 1.5);
+  fillShape(c, ROVER_GLASS, '#1d2430');
+  strokeShape(c, [30, -52, 44, -50], 'rgba(239, 230, 208, 0.6)', 2, false);
+  c.fillStyle = '#3b3a44';
+  c.fillRect(-58, -60, 54, 5);
+  for (let i = 0; i < 6; i++) line(c, -56 + i * 9, -60, -56 + i * 9, -55, '#7e7a86', 1);
+  strokeShape(c, [-36, -55, -36, -88], '#cfc5ae', 2, false);
+  strokeShape(c, [-46, -96, -36, -88, -24, -98], '#cfc5ae', 2, false);
+  c.globalCompositeOperation = 'lighter';
+  if (Math.sin(time * 4) > -0.2) drawGlow(c, -36, -90, 9, 'rgba(255, 106, 61, 0.95)');
+  drawGlow(c, 62, -30, 12 + darkness * 10, 'rgba(255, 244, 220, 0.9)');
+  c.globalCompositeOperation = 'source-over';
   c.restore();
 }
 
-const ROVER_BODY = [-56, -16, -46, -36, -4, -38, 10, -58, 38, -56, 52, -32, 58, -16];
-const ROVER_CABIN = [6, -38, 15, -52, 34, -50, 42, -38];
-const LANDER_SHELL = [-40, -20, -28, -62, 26, -62, 40, -20];
-
-export function drawDust(c, rover, cameraX, groundY) {
-  for (const d of rover.dust) {
-    fillCircle(c, d.x - cameraX, groundY(d.x) - 6 - d.lift, 4 + (1.4 - d.life) * 8, `rgba(230, 205, 170, ${Math.min(0.5, d.life * 0.45)})`);
-  }
-}
+const ROVER_BODY = [-64, -22, -60, -46, -4, -50, 18, -64, 46, -60, 60, -40, 64, -22];
+const ROVER_GLASS = [20, -58, 44, -56, 54, -40, 24, -40];
+const LANDER = [-34, -24, -24, -70, 24, -70, 34, -24];
 
 export function drawLander(c, x, y, time, darkness) {
   c.save();
   c.translate(x, y);
-  if (darkness > 0.1) drawGlow(c, 0, -40, 90, `rgba(165, 220, 208, ${0.35 * darkness})`);
-  fillShape(c, LANDER_SHELL, '#566b6a');
-  strokeShape(c, LANDER_SHELL, '#e9d4b2', 3);
-  c.fillStyle = '#a5dcd0';
-  c.fillRect(-20, -52, 40, 15);
-  strokeShape(c, [-30, -20, -56, 0, -72, 0], '#e9d4b2', 3, false);
-  strokeShape(c, [30, -20, 56, 0, 72, 0], '#e9d4b2', 3, false);
-  c.fillStyle = '#d7c9a9';
-  c.fillRect(-48, -10, 96, 8);
-  const blink = Math.sin(time * 3) > 0 ? 1 : 0.35;
-  fillCircle(c, -68, -4, 4, `rgba(255, 120, 100, ${blink})`);
-  fillCircle(c, 68, -4, 4, `rgba(255, 120, 100, ${blink})`);
+  if (darkness > 0.1) drawGlow(c, 0, -44, 110, `rgba(255, 210, 160, ${0.25 * darkness})`);
+  for (const side of [-1, 1]) {
+    strokeShape(c, [side * 26, -26, side * 54, 0, side * 66, 0], '#cfc5ae', 3, false);
+    strokeShape(c, [side * 14, -24, side * 36, 0], '#8a8274', 2, false);
+  }
+  const shell = c.createLinearGradient(-30, 0, 30, 0);
+  shell.addColorStop(0, '#f2ead6');
+  shell.addColorStop(1, '#8a8274');
+  fillShape(c, LANDER, shell);
+  strokeShape(c, LANDER, '#2b2620', 1.5);
+  c.fillStyle = '#1d2430';
+  c.fillRect(-12, -60, 24, 16);
+  fillShape(c, [-6, -70, 6, -70, 3, -82, -3, -82], '#6f665a');
+  const blink = Math.sin(time * 3) > 0 ? 0.95 : 0.25;
+  drawGlow(c, 0, -84, 9, `rgba(255, 106, 61, ${blink})`);
   c.restore();
 }
 
-export function drawDrone(c, x, y, groundY, time) {
-  const beam = c.createLinearGradient(x, y, x, groundY);
-  beam.addColorStop(0, 'rgba(143, 230, 214, 0.45)');
-  beam.addColorStop(1, 'rgba(143, 230, 214, 0.04)');
-  fillShape(c, [x - 6, y + 6, x - 90, groundY, x + 90, groundY, x + 6, y + 6], beam);
-  const hover = y + Math.sin(time * 5) * 3;
-  c.fillStyle = '#d6e6df';
-  c.fillRect(x - 14, hover - 5, 28, 10);
-  for (const side of [-1, 1]) {
-    strokeShape(c, [x + side * 14, hover - 2, x + side * 24, hover - 8], '#8fe6d6', 2, false);
-    c.beginPath();
-    c.ellipse(x + side * 24, hover - 10, 11, 3, 0, 0, Math.PI * 2);
-    c.stroke();
+export function drawDust(c, rover, cameraX, groundY, tone = '226, 200, 166') {
+  for (const d of rover.dust) {
+    fillCircle(c, d.x - cameraX, groundY(d.x) - 8 - d.lift, 5 + (1.4 - d.life) * 10, `rgba(${tone}, ${Math.min(0.42, d.life * 0.4)})`);
   }
-  fillCircle(c, x, hover + 5, 3, '#8fe6d6');
 }
 
-// Each site has a glyph by type and, until sampled, a light column visible from far away.
-export function drawSiteMarker(c, site, x, y, accent, time) {
-  const color = site.sampled ? '#7f908a' : site.type === 'vault' || site.type === 'glyph' ? '#ffd98a' : accent;
+// The drone sweeps a ticked scan cone over the ground below it.
+export function drawDrone(c, x, y, groundY, time) {
+  const sweep = Math.sin(time * 2.4) * 34;
+  c.globalCompositeOperation = 'lighter';
+  const beam = c.createLinearGradient(x, y, x, groundY);
+  beam.addColorStop(0, 'rgba(239, 230, 208, 0.35)');
+  beam.addColorStop(1, 'rgba(239, 230, 208, 0.03)');
+  fillShape(c, [x - 5, y + 6, x - 96 + sweep, groundY, x + 96 + sweep, groundY, x + 5, y + 6], beam);
+  c.globalCompositeOperation = 'source-over';
+  for (let i = -4; i <= 4; i++) line(c, x + sweep + i * 22, groundY - 4, x + sweep + i * 22, groundY + 4, 'rgba(239, 230, 208, 0.55)', 1);
+  const hover = y + Math.sin(time * 5) * 3;
+  fillShape(c, [x - 14, hover - 4, x + 14, hover - 4, x + 10, hover + 6, x - 10, hover + 6], '#e6dcc4');
+  for (const side of [-1, 1]) {
+    line(c, x + side * 12, hover - 3, x + side * 24, hover - 9, '#cfc5ae', 2);
+    c.strokeStyle = 'rgba(239, 230, 208, 0.7)';
+    c.beginPath();
+    c.ellipse(x + side * 24, hover - 11, 12, 2.5, 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+  fillCircle(c, x, hover + 7, 2.5, INK.signal);
+}
+
+// Unsampled sites raise a light column you can see from afar; key sites burn vermilion.
+export function drawSiteMarker(c, site, x, y, time) {
+  const special = site.type === 'vault' || site.type === 'glyph';
+  const color = site.sampled ? '#6f665a' : special ? INK.signal : INK.bone;
   if (!site.sampled) {
-    const column = c.createLinearGradient(x, y - 260, x, y);
+    c.globalCompositeOperation = 'lighter';
+    const column = c.createLinearGradient(x, y - 300, x, y);
     column.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    column.addColorStop(1, rgba(color, 0.32 + Math.sin(time * 2 + x * 0.01) * 0.08));
+    column.addColorStop(1, special ? 'rgba(255, 106, 61, 0.42)' : `rgba(239, 230, 208, ${0.26 + Math.sin(time * 2 + x * 0.01) * 0.06})`);
     c.fillStyle = column;
-    c.fillRect(x - 16, y - 260, 32, 260);
-    drawGlow(c, x, y - 30, 70, rgba(color, 0.45));
+    c.fillRect(x - 14, y - 300, 28, 300);
+    drawGlow(c, x, y - 26, 64, special ? 'rgba(255, 106, 61, 0.4)' : 'rgba(239, 230, 208, 0.28)');
+    c.globalCompositeOperation = 'source-over';
   }
   c.save();
   c.translate(x, y);
-  c.fillStyle = site.sampled ? '#56685f' : color;
   for (const shape of SITE_GLYPHS[site.type] || SITE_GLYPHS.beacon) {
-    if (shape.fill) fillShape(c, shape.points, c.fillStyle);
-    strokeShape(c, shape.points, color, 3, shape.closed !== false);
+    if (shape.fill) fillShape(c, shape.points, site.sampled ? '#3b3733' : '#2b2620');
+    strokeShape(c, shape.points, color, 2.5, shape.closed !== false);
   }
   c.restore();
+}
+
+// While the rover samples, motes rise from the site and arc into the sample case.
+export function drawSampleMotes(c, fromX, fromY, toX, toY, progress, time) {
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 18; i++) {
+    const t = (time * 0.9 + i / 18) % 1;
+    const px = fromX + (toX - fromX) * t + Math.sin(i * 2.1 + time * 3) * 10;
+    const py = fromY + (toY - fromY) * t - Math.sin(t * Math.PI) * 70;
+    drawGlow(c, px, py, 11, `rgba(255, ${170 + (i % 3) * 25}, 110, ${Math.min(1, progress * 2) * (1 - t * 0.7)})`);
+  }
+  c.globalCompositeOperation = 'source-over';
 }
 
 const open = (points) => ({ points, closed: false });
@@ -111,16 +144,11 @@ const spiral = (turns, scale, lift) => open(Array.from({ length: turns * 2 }, (_
 
 const SITE_GLYPHS = {
   vein: [-2, -1, 0, 1, 2].map((i) => ({ points: [i * 13 - 6, 0, i * 13, -26 - (Math.abs(i) % 3) * 16, i * 13 + 7, 0], fill: true })),
-  ruin: [{ points: [-30, 0, -30, -66, 30, -66, 30, 0] }, open([-44, 0, -44, -42, -30, -52]), open([44, 0, 44, -42, 30, -52]), open([0, -66, 0, 0])],
+  ruin: [{ points: [-30, 0, -30, -66, 30, -66, 30, 0], fill: true }, open([-44, 0, -44, -42, -30, -52]), open([44, 0, 44, -42, 30, -52]), open([0, -66, 0, 0])],
   fossil: [spiral(100, 0.34, -24)],
-  probe: [{ points: [-20, -32, 20, -32, 20, -7, -20, -7] }, { points: [-20, -20, -44, -30, -44, -10, -20, -13] }, { points: [20, -20, 44, -30, 44, -10, 20, -13] }],
-  beacon: [open([0, 0, 0, -66]), { points: [-18, -62, 18, -62, 0, -86] }],
+  probe: [{ points: [-20, -32, 20, -32, 20, -7, -20, -7], fill: true }, { points: [-20, -20, -44, -30, -44, -10, -20, -13] }, { points: [20, -20, 44, -30, 44, -10, 20, -13] }],
+  beacon: [open([0, 0, 0, -66]), { points: [-18, -62, 18, -62, 0, -86], fill: true }],
   cache: [{ points: [-26, -30, 26, -30, 26, 0, -26, 0], fill: true }, open([-26, -15, 26, -15])],
-  glyph: [{ points: [-22, 0, -16, -70, 16, -70, 22, 0] }, spiral(50, 0.3, -36)],
-  vault: [open([-58, 0, -58, -70, -30, -104, 0, -112, 30, -104, 58, -70, 58, 0]), open([0, -30, 0, 0]), { points: [-20, -52, 0, -74, 20, -52, 0, -30] }],
+  glyph: [{ points: [-22, 0, -16, -70, 16, -70, 22, 0], fill: true }, spiral(50, 0.3, -36)],
+  vault: [{ points: [-58, 0, -58, -70, -30, -104, 0, -112, 30, -104, 58, -70, 58, 0], fill: true }, open([0, -30, 0, 0]), { points: [-20, -52, 0, -74, 20, -52, 0, -30] }],
 };
-
-function rgba(hex, alpha) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.max(0, Math.min(1, alpha))})`;
-}

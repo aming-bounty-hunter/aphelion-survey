@@ -1,14 +1,47 @@
-// Deterministic planetary readings and a compact holographic survey dossier.
+// Planetary readings from a survey scan, and the survey plate that lists them under the system name.
 import { random } from './universe.js';
-const atmosphere={ocean:'NITROGEN / WATER',desert:'CO₂ / ARGON',ice:'NITROGEN / METHANE',lava:'SULPHUR / CO₂',rock:'TRACE ARGON',gas:'HYDROGEN / HELIUM',ruin:'OXYGEN / NITROGEN'};
-export function planetReadings(s,p){const r=random(s.seed*821+s.system*41+p.id*313+17);return {radius:Math.round(2400+r()*6800),gravity:(.35+r()*1.45).toFixed(2),temperature:Math.round((p.type==='lava'?260:p.type==='ice'?-130:p.type==='desert'?35:-25)+r()*70),life:p.type==='ocean'?'MICROBIAL TRACES':p.type==='ruin'?'INDIRECT SIGNAL':'NONE DETECTED',atmosphere:atmosphere[p.type],minerals:.35+r()*.6,volatiles:.2+r()*.75,anomaly:p.type==='ruin'||(s.system+p.id)%3===0};}
-export function drawSurveyCard(c,s,p){
- if(!p||p.level<2)return;const v=planetReadings(s,p),x=278,y=95,w=400,h=278;
- c.fillStyle='rgba(3,20,29,.94)';c.fillRect(x,y,w,h);c.strokeStyle='#6fdccf';c.strokeRect(x+.5,y+.5,w-1,h-1);
- c.fillStyle='#8ce4d4';c.font='800 16px system-ui';c.fillText('PLANETARY SURVEY  /  VERIFIED',x+18,y+25);
- c.font='800 25px system-ui';c.fillStyle='#f2f7ef';c.fillText(p.name.toUpperCase(),x+18,y+56);c.font='700 16px system-ui';c.fillStyle='#efc995';c.fillText(p.type.toUpperCase()+' WORLD',x+230,y+55);
- c.fillStyle='#a8c7c3';c.font='600 16px system-ui';const rows=[['RADIUS',`${v.radius.toLocaleString()} KM`],['GRAVITY',`${v.gravity} G`],['ATMOSPHERE',v.atmosphere],['SURFACE TEMP',`${v.temperature}° C`],['LIFE SIGNS',v.life],['SURFACE SITES','5 POTENTIAL']];
- rows.forEach(([a,b],i)=>{const yy=y+86+i*25;c.fillStyle='#87aaa9';c.fillText(a,x+18,yy);c.fillStyle='#e9f6ef';c.fillText(b,x+159,yy);});
- c.font='800 16px system-ui';c.fillStyle=v.anomaly?'#f4c88d':'#89d8cb';c.fillText(v.anomaly?'✦ ANOMALY DETECTED':'◆ RESOURCE SIGNATURES',x+18,y+252);
- c.fillStyle='#284950';c.fillRect(x+255,y+240,115,6);c.fillStyle='#83dec8';c.fillRect(x+255,y+240,115*v.minerals,6);c.fillStyle='#284950';c.fillRect(x+255,y+252,115,6);c.fillStyle='#eac18f';c.fillRect(x+255,y+252,115*v.volatiles,6);
+import { INK, drawText, drawLabel, withHalo, edgeShade, drawTickGauge, line } from './draw-kit.js';
+
+const AIR = {
+  ocean: 'Nitrogen, water', desert: 'Carbon dioxide', ice: 'Nitrogen, methane', lava: 'Sulphur dioxide',
+  rock: 'Trace argon', gas: 'Hydrogen, helium', ruin: 'Oxygen, nitrogen',
+};
+
+export function planetReadings(s, p) {
+  const r = random(s.seed * 821 + s.system * 41 + p.id * 313 + 17);
+  const base = { lava: 260, ice: -130, desert: 35 }[p.type] ?? -25;
+  return {
+    radius: Math.round(2400 + r() * 6800),
+    gravity: (0.35 + r() * 1.45).toFixed(2),
+    temperature: Math.round(base + r() * 70),
+    life: p.type === 'ocean' ? 'Microbial traces' : p.type === 'ruin' ? 'Indirect signs' : 'None',
+    atmosphere: AIR[p.type],
+    minerals: 0.35 + r() * 0.6,
+    volatiles: 0.2 + r() * 0.75,
+    anomaly: p.type === 'ruin' || (s.system + p.id) % 3 === 0,
+  };
+}
+
+export function drawSurveyCard(c, s, p) {
+  if (!p || p.level < 2) return;
+  const v = planetReadings(s, p);
+  c.save();
+  c.globalAlpha = Math.min(1, s.surveyCardTime, (12 - s.surveyCardTime) * 3);
+  edgeShade(c, 0, 140, 400, 250, 'left', 0.65);
+  const rows = [['Radius', `${v.radius.toLocaleString('en')} km`], ['Gravity', `${v.gravity} g`], ['Air', v.atmosphere],
+    ['Surface', `${v.temperature} °C`], ['Life', v.life]];
+  withHalo(c, () => {
+    drawLabel(c, 'Survey return', 40, 170, INK.ash);
+    drawText(c, p.name, 40, 204, 34, INK.bone, 'italic');
+    rows.forEach(([label, value], i) => {
+      drawText(c, label, 40, 234 + i * 22, 16, INK.ash);
+      drawText(c, value, 140, 234 + i * 22, 16, label === 'Life' && v.life !== 'None' ? INK.signal : INK.bone);
+    });
+    drawText(c, 'Minerals', 40, 360, 16, INK.ash);
+    drawText(c, 'Ices', 210, 360, 16, INK.ash);
+  });
+  drawTickGauge(c, 40, 380, 140, v.minerals, INK.bone, 14);
+  drawTickGauge(c, 210, 380, 140, v.volatiles, INK.bone, 14);
+  line(c, 40, 214, 340, 214, 'rgba(239, 230, 208, 0.3)');
+  c.restore();
 }

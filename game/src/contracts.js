@@ -10,14 +10,14 @@ export function offerStationContracts(s, stationId) {
 }
 
 export const MAX_ACTIVE_CONTRACTS = 2;
-const SITE_LABELS = { fossil: 'FOSSIL BED', vein: 'CRYSTAL VEIN', ruin: 'RUIN SITE', probe: 'FALLEN PROBE' };
+const SITE_LABELS = { fossil: 'fossil bed', vein: 'crystal vein', ruin: 'ruin site', probe: 'fallen probe' };
 const PROBE_NAMES = ['Probe Wren-4', 'Probe Marten-2', 'Probe Osprey-9', 'Probe Linnet-6'];
 
 export function acceptContract(s, index) {
   const contract = offerStationContracts(s, s.system)[index];
   if (!contract) return false;
-  if (contract.status !== 'offered') return say(s, 'CONTRACT TAKEN', 'That job is already on your board.');
-  if (s.contracts.active.length >= MAX_ACTIVE_CONTRACTS) return say(s, 'BOARD FULL', 'Finish an active contract before taking another.');
+  if (contract.status !== 'offered') return say(s, 'Already taken', 'That job is on your board.');
+  if (s.contracts.active.length >= MAX_ACTIVE_CONTRACTS) return say(s, 'Board full', 'Finish a contract before taking another.');
   contract.status = 'active';
   s.contracts.active.push(contract);
   if (contract.kind === 'recover') {
@@ -25,7 +25,7 @@ export function acceptContract(s, index) {
     s.systems[contract.system].contacts.push({ id: 'probe', type: 'probe', name: contract.probeName, contractId: contract.id,
       x: Math.round(-260 + r() * 120), y: Math.round(-40 + r() * 90), revealed: true, used: false });
   }
-  addLog(s, 'CONTRACT ACCEPTED', `${contract.title}: ${contract.system == null ? 'any surveyed world' : s.systems[contract.system].name}.`, 'CONTRACT');
+  addLog(s, 'Contract taken', `${contract.title}, ${contract.system == null ? 'on any surveyed world' : 'at ' + s.systems[contract.system].name}.`, 'CONTRACT');
   return true;
 }
 
@@ -42,7 +42,7 @@ export function progressContracts(s, event, detail = {}) {
     s.data += contract.reward.data;
     s.fuel = Math.min(s.maxFuel, s.fuel + contract.reward.fuel);
     celebrateDiscovery(s, 'contract');
-    addLog(s, 'CONTRACT COMPLETE', `${contract.title}: paid ${contract.reward.data} data and ${contract.reward.fuel} fuel.`, 'CONTRACT');
+    addLog(s, 'Contract paid', `${contract.title}: ${contract.reward.data} data, ${contract.reward.fuel} fuel.`, 'CONTRACT', 'PAID');
     recordJournalEntry(s, 'relics', 'contract-' + contract.id, {
       title: contract.title, subtitle: 'Guild contract fulfilled', detail: contract.text, art: { kind: 'relic', glyph: 'logbook' },
     });
@@ -68,11 +68,11 @@ function draftContracts(s, stationId) {
     id: `${stationId}-${kind}`, kind, station: stationId, system, title, short, text, reward: { data, fuel }, status: 'offered', ...extra,
   });
   return [
-    job('survey', surveyAt, 'DEEP SURVEY: ' + name(surveyAt).toUpperCase(), 'DEEP SURVEY',
-      `The cartographers' guild wants a level-three scan of ${name(surveyAt)}.`, 22 + reach(surveyAt) * 6, 10),
-    job('recover', recoverAt, 'RECOVER ' + probeName.toUpperCase(), 'RECOVER PROBE',
-      `${probeName} stopped reporting near ${name(recoverAt)}. Bring its memory core home.`, 20 + reach(recoverAt) * 5, 16, { probeName }),
-    job('sample', null, 'SAMPLE A ' + SITE_LABELS[siteType], 'SAMPLE ' + SITE_LABELS[siteType],
-      `A museum on the inner worlds will pay for a fresh ${SITE_LABELS[siteType].toLowerCase()} sample.`, 34, 6, { siteType }),
+    job('survey', surveyAt, `Deep survey of ${name(surveyAt)}`, 'deep survey',
+      `The cartographers' guild wants all three scans of ${name(surveyAt)}.`, 22 + reach(surveyAt) * 6, 10),
+    job('recover', recoverAt, `Recover ${probeName}`, 'recover probe',
+      `${probeName} went quiet near ${name(recoverAt)}. Bring its memory core home.`, 20 + reach(recoverAt) * 5, 16, { probeName }),
+    job('sample', null, `Sample a ${SITE_LABELS[siteType]}`, `sample a ${SITE_LABELS[siteType]}`,
+      `A museum on the inner worlds pays for a fresh ${SITE_LABELS[siteType]} sample.`, 34, 6, { siteType }),
   ];
 }

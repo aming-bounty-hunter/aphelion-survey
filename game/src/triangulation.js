@@ -20,7 +20,7 @@ export function triangulateOriginSignal(s, fromSystem, source = 'fragment') {
   if (count >= FRAGMENTS_NEEDED && !s.originFixed) {
     s.originFixed = true;
     origin.known = 2;
-    addLog(s, 'ORIGIN TRIANGULATED', 'Three bearings cross at ' + origin.name + '. Plot a course.', 'FRAGMENT');
+    addLog(s, 'Origin fixed', `Three bearings cross at ${origin.name}. Plot a course.`, 'FRAGMENT', 'FIXED');
     recordJournalEntry(s, 'signals', 'origin-fixed', {
       title: 'The Origin, Fixed', subtitle: 'Three bearings cross', art: { kind: 'signal', rings: 4 }, systemName: origin.name,
       detail: 'Every bearing meets beyond the last lane. Something there has been calling for an age.',

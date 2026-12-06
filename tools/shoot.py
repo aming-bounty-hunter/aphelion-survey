@@ -7,7 +7,7 @@ import argparse
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from survey_state import STATE_JS
+from survey_state import STATE_JS, wait_ready
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BYTES = 262144
@@ -36,7 +36,8 @@ def main():
             if wanted and not any(w in shot['name'] for w in wanted):
                 continue
             page.goto(f'http://127.0.0.1:{args.port}/' + shot['query'], wait_until='networkidle')
-            page.wait_for_timeout(300)
+            wait_ready(page)
+            page.wait_for_timeout(400)
             state = page.evaluate(STATE_JS)
             summary = {k: state[k] for k in ('mode', 'system', 'fuel', 'hull', 'fragments', 'days')}
             summary['journal'] = len(state['journal'])

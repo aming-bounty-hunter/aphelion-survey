@@ -13,10 +13,10 @@ import { celebrateDiscovery } from './crew.js';
 export function scan(s) {
   if (s.scanCooldown > 0) return false;
   const sys = s.systems[s.system];
-  if (sys.scanLevel === 3) return say(s, 'SCAN ARRAY COMPLETE', 'All three scan levels are already recorded here.');
+  if (sys.scanLevel === 3) return say(s, 'Scans complete', 'All three scan levels are recorded here.');
   const level = (sys.scanLevel || 0) + 1;
   const cost = SCAN_FUEL[level] + (sys.type === 'nebula' ? 2 : 0);
-  if (s.fuel < cost) return say(s, 'INSUFFICIENT FUEL', 'Scanner needs more fuel.');
+  if (s.fuel < cost) return say(s, 'Not enough fuel', `This scan needs ${cost} fuel.`);
   s.fuel -= cost;
   s.days += SCAN_DAYS[level];
   sys.scanLevel = level;
@@ -31,7 +31,7 @@ export function scan(s) {
     s.data += 8;
     const lead = sys.edges.find((e) => s.systems[e.to].fragment && !s.systems[e.to].fragmentFound);
     if (lead) nameRumouredSystem(s, s.systems[lead.to], 'Ping echo');
-    addLog(s, 'PING RETURNS', `${worlds.length} worlds and nearby contacts identified.`, 'SCAN');
+    addLog(s, 'Ping returns', `${worlds.length} worlds and nearby contacts marked.`, 'SCAN');
   } else if (level === 2) surveyWorlds(s, sys);
   else deepScan(s, sys);
   return true;
@@ -48,19 +48,17 @@ function surveyWorlds(s, sys) {
   for (const p of sys.planets.filter((q) => q.level >= 2)) {
     const v = planetReadings(s, p);
     recordJournalEntry(s, 'worlds', `world-${sys.id}-${p.id}`, {
-      title: p.name, subtitle: `${p.type[0].toUpperCase()}${p.type.slice(1)} world  ·  ${sys.name}`, art: { kind: 'planet', type: p.type },
-      detail: `${v.atmosphere} air, ${v.temperature}°C, ${v.gravity} g. ${descriptions[p.type]}`,
+      title: p.name, subtitle: `${p.type[0].toUpperCase()}${p.type.slice(1)} world · ${sys.name}`, art: { kind: 'planet', type: p.type },
+      detail: `${v.atmosphere} air, ${v.temperature} °C, ${v.gravity} g. ${descriptions[p.type]}`,
     });
-    if (v.life === 'NONE DETECTED') continue;
+    if (v.life === 'None') continue;
     const species = speciesFor(p.type, 0);
     const added = recordJournalEntry(s, 'life', 'life-' + species.name, {
-      title: species.name, subtitle: `Seen from orbit  ·  ${p.name}`, detail: species.detail, art: { kind: 'species', type: p.type, hue: species.hue },
+      title: species.name, subtitle: `Seen from orbit · ${p.name}`, detail: species.detail, art: { kind: 'species', type: p.type, hue: species.hue },
     });
     if (added) celebrateDiscovery(s, 'life');
   }
-  const note = fieldNotes[(s.system * 3 + s.seed) % fieldNotes.length];
-  addLog(s, 'SURVEY COMPLETE', note, 'DISCOVERY');
-  s.event = { title: sys.planets[0].name.toUpperCase() + ' SURVEYED', detail: note, reward: '+12 DATA / WORLD PROFILE', time: 7 };
+  addLog(s, 'Survey complete', fieldNotes[(s.system * 3 + s.seed) % fieldNotes.length], 'DISCOVERY');
 }
 
 function deepScan(s, sys) {
@@ -69,15 +67,15 @@ function deepScan(s, sys) {
   if (sys.fragment && !sys.fragmentFound) {
     sys.fragmentFound = true;
     s.fragments++;
-    addLog(s, `SIGNAL FRAGMENT ${s.fragments}/${FRAGMENTS_NEEDED}`, 'A bearing points deeper into the Reach.', 'FRAGMENT');
+    addLog(s, `Signal fragment ${s.fragments} of ${FRAGMENTS_NEEDED}`, 'A bearing points deeper into the Reach.', 'FRAGMENT', 'SIGNAL');
     triangulateOriginSignal(s, sys.id);
     celebrateDiscovery(s, 'fragment');
     return;
   }
   const echo = s.systems.find((t) => t.fragment && !t.fragmentFound && t.id !== sys.id && t.known < 2);
-  if (!echo) return addLog(s, 'DEEP SCAN COMPLETE', 'Subsurface readings added to the archive.', 'SCAN');
+  if (!echo) return addLog(s, 'Deep scan complete', 'Subsurface readings filed in the archive.', 'SCAN');
   nameRumouredSystem(s, echo, 'Deep-scan echo');
-  addLog(s, 'ECHO BEARING', `Deep returns point toward ${echo.name}.`, 'SCAN');
+  addLog(s, 'Echo bearing', `Deep returns point toward ${echo.name}.`, 'SCAN');
 }
 
 // Scan results that name a specific system: it is marked on the chart and kept in the journal.
@@ -95,22 +93,22 @@ export function interact(s) {
   const t = s.target;
   const reach = t ? Math.hypot(t.x - s.ship.x, t.y - s.ship.y) - (t.r || 0) : Infinity;
   const { contact, distance } = reach <= INTERACT_RANGE ? { contact: t, distance: reach } : nearestContact(s);
-  if (!contact || distance > INTERACT_RANGE) return say(s, 'OUT OF RANGE', 'Approach a contact within 190 km.');
+  if (!contact || distance > INTERACT_RANGE) return say(s, 'Out of range', 'Close within 190 km of the contact.');
   if (contact.r) return interactWithWorld(s, contact);
-  if (!contact.revealed && contact.type !== 'belt') return say(s, 'UNKNOWN SIGNATURE', 'Ping the contact first.');
-  if (contact.used) return say(s, 'NOTHING LEFT', contact.name + ' has already given up its secrets.');
+  if (!contact.revealed && contact.type !== 'belt') return say(s, 'Unknown signature', 'Ping it first.');
+  if (contact.used) return say(s, 'Nothing left', contact.name + ' has nothing more to give.');
   if (contact.type === 'anomaly') s.mode = 'anomaly';
   else if (contact.type === 'wreck') salvageWreck(s, contact);
   else if (contact.type === 'belt') {
     contact.used = true;
     s.cargo = Math.min(s.maxCargo, s.cargo + 10);
     s.days += 0.5;
-    addLog(s, 'MINERAL SEAM HARVESTED', '10 minerals added to the hold.', 'RESOURCE');
+    addLog(s, 'Minerals harvested', '10 minerals into the hold. C refines them.', 'RESOURCE');
   } else if (contact.type === 'probe') {
     contact.used = true;
     s.data += 8;
     s.days += 0.3;
-    addLog(s, 'PROBE RECOVERED', contact.name + ' and its memory core are aboard.', 'SALVAGE');
+    addLog(s, 'Probe recovered', contact.name + ' and its memory core are aboard.', 'SALVAGE');
     progressContracts(s, 'recover', { contractId: contact.contractId });
   }
   return contact.type;
@@ -121,24 +119,24 @@ function salvageWreck(s, wreck) {
   s.cargo = Math.min(s.maxCargo, s.cargo + 10);
   s.data += 20;
   s.days += 0.4;
-  addLog(s, 'WRECK SALVAGED', `${wreck.name}: 10 minerals and 20 data recovered.`, 'SALVAGE');
+  addLog(s, 'Wreck salvaged', `${wreck.name}: 10 minerals, 20 data.`, 'SALVAGE');
   recordJournalEntry(s, 'relics', `wreck-${s.system}`, {
     title: wreck.name, subtitle: 'Derelict hull, salvaged', art: { kind: 'relic', glyph: 'wreck' },
-    detail: 'Its holds were cold but intact. Scratched on the bulkhead: a tally of forty-one jumps.',
+    detail: 'Holds cold but intact. Scratched on a bulkhead: a tally of forty-one jumps.',
   });
   revealVaultRumour(s);
 }
 
 function interactWithWorld(s, world) {
-  if (s.system !== 15) return say(s, world.level < 2 ? 'SURVEY REQUIRED' : 'HOLD E TO LAND', world.level < 2 ? 'Scan twice, then hold E to descend.' : 'Keep holding E to send the lander down.');
-  if (!world.level) return say(s, 'SIGNATURE UNKNOWN', 'Scan before hailing the origin.');
-  if (s.fragments < FRAGMENTS_NEEDED) return say(s, 'SIGNAL INCOMPLETE', 'Gather three signal fragments in other systems.');
+  if (s.system !== 15) return world.level < 2 ? say(s, 'Survey first', 'Scan twice, then hold E to descend.') : say(s, 'Hold E to land', 'Keep holding E to send the lander down.');
+  if (!world.level) return say(s, 'Unknown signature', 'Scan before hailing the origin.');
+  if (s.fragments < FRAGMENTS_NEEDED) return say(s, 'Signal incomplete', 'Recover three fragments in other systems first.');
   world.sampled = true;
   s.data += 25;
   s.days += 0.5;
   s.mode = 'win';
   s.endCause = 'The origin answered.';
-  addLog(s, 'THE ORIGIN ANSWERS', 'The Reach remembers. Your chart will guide others home.', 'MISSION');
+  addLog(s, 'The origin answers', 'Every light in the Reach blinks once.', 'MISSION', 'FOUND');
   recordJournalEntry(s, 'signals', 'origin-reached', {
     title: 'The Origin Answers', subtitle: world.name + ' · end of the signal', art: { kind: 'signal', rings: 5 },
     detail: 'A tower of folded glass under a dim sun. When the Lantern hails it, every light in the Reach blinks once.',
