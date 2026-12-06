@@ -111,10 +111,10 @@ function drawRail(c, s, sys) {
 function drawFlareAlert(c, s) {
   const shelter = shelteringWorld(s);
   withHalo(c, () => {
-    drawIcon(c, 'storm', 486, 200, 26, INK.signal);
-    drawText(c, s.flare.flash > 0.2 ? 'Flare erupting' : `Flare in ${Math.max(0, s.flare.countdown).toFixed(1)} s`, 512, 210, 34, `rgba(255, 106, 61, ${0.65 + Math.sin(s.elapsed * 9) * 0.35})`);
-    drawText(c, shelter ? `Sheltered behind ${shelter.name}` : "Exposed · hide in a world's shadow", 514, 238, 17, shelter ? INK.bone : INK.signal);
-  }, 10);
+    const w = drawText(c, s.flare.flash > 0.2 ? 'Flare erupting' : `Flare in ${Math.max(0, s.flare.countdown).toFixed(1)} s`, 576, 204, 40, `rgba(255, 106, 61, ${0.7 + Math.sin(s.elapsed * 9) * 0.3})`, 'serif', 'center');
+    drawIcon(c, 'storm', 576 - w / 2 - 24, 190, 26, INK.signal);
+    drawText(c, shelter ? `Sheltered behind ${shelter.name}` : "Exposed · put a world between you and the star", 576, 234, 17, shelter ? INK.bone : INK.signal, 'mono', 'center');
+  }, 16);
 }
 
 export function drawMessage(c, message, y = 640) {
@@ -133,26 +133,26 @@ export function drawBanner(c, s) {
 }
 
 // The discovery plate: a hairline unrolls, the serif title rises, details type in and the stamp slams down in embers.
-export function drawDiscoveryPlate(c, title, detail, age, remaining, icon, stamp, extra = '') {
+export function drawDiscoveryPlate(c, title, detail, age, remaining, icon, stamp, extra = '', x = 600) {
   c.save();
   c.globalAlpha = clamp01(remaining * 2);
-  c.translate(640, 214);
+  c.translate(x, 214);
   c.scale(1, 0.3);
   drawGlow(c, 0, 0, 380, 'rgba(7, 9, 16, 0.82)', 'rgba(7, 9, 16, 0)');
   c.setTransform(1, 0, 0, 1, 0, 0);
   const open = easeOut(age * 2.6) * 300;
-  line(c, 640 - open, 172, 640 + open, 172, INK.bone);
-  line(c, 640 - open, extra ? 284 : 264, 640 + open, extra ? 284 : 264, 'rgba(239, 230, 208, 0.4)');
+  line(c, x - open, 172, x + open, 172, INK.bone);
+  line(c, x - open, extra ? 284 : 264, x + open, extra ? 284 : 264, 'rgba(239, 230, 208, 0.4)');
   const rise = easeOut((age - 0.15) * 2.4);
   c.globalAlpha *= rise;
   setFont(c, 40, 'serif');
   const w = c.measureText(title).width;
-  const cx = 640 - (stamp ? 54 : 0);
+  const cx = x - (stamp ? 54 : 0);
   withHalo(c, () => {
     drawText(c, title, cx, 226 + (1 - rise) * 12, 40, INK.bone, 'serif', 'center');
     drawIcon(c, icon, cx - w / 2 - 26, 212, 22, stamp ? INK.signal : INK.bone);
-    drawFitted(c, detail.slice(0, Math.ceil(detail.length * clamp01((age - 0.2) * 4))), 640, 252, 600, 16, INK.ash, 'mono', 'center');
-    if (extra) drawText(c, extra, 640, 274, 16, INK.signal, 'mono', 'center');
+    drawFitted(c, detail.slice(0, Math.ceil(detail.length * clamp01((age - 0.2) * 4))), x, 252, 600, 16, INK.ash, 'mono', 'center');
+    if (extra) drawText(c, extra, x, 274, 16, INK.signal, 'mono', 'center');
   });
   const sx = cx + w / 2 + 64;
   if (stamp) drawStamp(c, stamp, sx, 214, INK.signal, -0.09, 18, clamp01((age - 0.35) * 6));

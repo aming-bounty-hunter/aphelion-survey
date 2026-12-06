@@ -1,6 +1,6 @@
 // Expedition journal: a field notebook with index tabs, typed entries, glued-in plates, ink sketches and stamps.
 import { INK, TAU, drawText, drawLabel, drawFitted, drawWrapped, drawKeyRow, drawStamp, drawTickGauge, paperSheet, line,
-  fillCircle, strokeCircle, fillShape, strokeShape, drawGlow, setFont } from './draw-kit.js';
+  fillCircle, strokeCircle, fillShape, strokeShape, drawGlow } from './draw-kit.js';
 import { drawIcon, drawCrewMedallion } from './icons.js';
 import { JOURNAL_CATEGORIES, journalEntries, journalCompletion } from './journal.js';
 import { drawPlanet } from './render-planets.js';

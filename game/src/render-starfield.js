@@ -4,10 +4,8 @@ import { makeNoise } from './render-planets.js';
 import { TAU, fillCircle, drawGlow } from './draw-kit.js';
 
 export function drawStarfield(c, s, sys) {
-  const key = `${sys.id}-${sys.type}`;
-  if (!backdrops.has(key)) backdrops.set(key, paintBackdrop(sys));
   const cam = s.camera;
-  c.drawImage(backdrops.get(key), -40 - wrap(cam.x * 0.02, 40), -40 - wrap(cam.y * 0.02, 40));
+  c.drawImage(backdropFor(sys), -40 - wrap(cam.x * 0.02, 40), -40 - wrap(cam.y * 0.02, 40));
   for (const star of STARS) {
     c.fillStyle = star.color;
     c.fillRect(wrap(star.x - cam.x * star.depth, 1280), wrap(star.y - cam.y * star.depth, 800), star.size, star.size);
@@ -66,6 +64,11 @@ export function drawLocalStar(c, x, y, z, kind, time, warning = 0) {
 
 const backdrops = new Map();
 const rand = random(49591);
+
+export function backdropFor(sys) {
+  if (!backdrops.has(sys.id)) backdrops.set(sys.id, paintBackdrop(sys));
+  return backdrops.get(sys.id);
+}
 const tones = ['239, 230, 208', '255, 214, 180', '200, 214, 255'];
 const STARS = Array.from({ length: 210 }, (_, i) => ({
   x: rand() * 1280, y: rand() * 800, depth: i < 160 ? 0.035 : 0.09, size: (i < 160 ? 1 : 1.6) + rand() * 0.8,

@@ -1,5 +1,5 @@
 // First-minute flight tutorial: one fading prompt at a time, advanced by what the pilot actually does.
-import { INK, drawText, drawKey, setFont, withHalo, line } from './draw-kit.js';
+import { INK, drawText, drawKey, setFont, withHalo } from './draw-kit.js';
 
 export function updateTutorial(s, dt) {
   const t = s.tutorial;
@@ -21,7 +21,7 @@ export function drawTutorialPrompt(c, s) {
   c.globalAlpha = Math.max(0, Math.min(1, (t.time - (t.stepTime || 0)) * 2.5, (75 - t.time) / 3));
   setFont(c, 16);
   const width = keys.reduce((w, [key, action]) => w + c.measureText(key + action).width + 64, 40);
-  let x = 640 - width / 2;
+  let x = 590 - width / 2;
   withHalo(c, () => {
     drawText(c, `${t.step + 1} of ${STEPS.length}`, x, 146, 16, INK.signal);
     x += 76;

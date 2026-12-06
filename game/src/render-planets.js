@@ -5,6 +5,18 @@ import { random } from './universe.js';
 export function drawPlanet(c, p, x, y, scale = 1, light = -2.4, tint = WHITE, detail = 0) {
   const r = p.r * scale;
   const sprite = planetSprite(p, detail || Math.max(24, Math.min(320, Math.ceil((r * 1.1) / 16) * 16)), light, tint);
+  if (!sprite) {
+    // Until its portrait is painted (one world every other frame), a world shows as a disc lit from the same side.
+    const [, red, green, blue] = (LOOKS[p.type] || LOOKS.rock).ramp[2];
+    const g = c.createRadialGradient(x + Math.cos(light) * r * 0.45, y + Math.sin(light) * r * 0.45, r * 0.1, x, y, r);
+    g.addColorStop(0, `rgb(${red}, ${green}, ${blue})`);
+    g.addColorStop(1, '#07080c');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+    return;
+  }
   const k = r / sprite.R;
   c.save();
   c.translate(x, y);
@@ -15,6 +27,7 @@ export function drawPlanet(c, p, x, y, scale = 1, light = -2.4, tint = WHITE, de
 
 const WHITE = [1, 1, 1];
 const sprites = new Map();
+let lastPainted = -1e9;
 
 // Pigments: a ramp of [t, r, g, b] stops per world, sea level, air colour and strength, and the world's features.
 const LOOKS = {
@@ -31,6 +44,7 @@ export function planetSprite(p, R, light, tint = WHITE) {
   const seed = ([...(p.name || 'x')].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) + Math.round(p.r) * 131) >>> 0;
   const key = `${p.type}-${seed}-${R}-${light.toFixed(2)}-${tint}`;
   if (sprites.has(key)) return sprites.get(key);
+  if (performance.now() - lastPainted < 30) return null;
   const look = LOOKS[p.type] || LOOKS.rock;
   const rnd = random(seed);
   const tilt = look.rings ? -0.35 + rnd() * 0.25 : 0;
@@ -79,6 +93,7 @@ export function planetSprite(p, R, light, tint = WHITE) {
   g.putImageData(img, 0, 0);
   const sprite = { canvas, cx: halfW, cy: halfH, tilt, R };
   sprites.set(key, sprite);
+  lastPainted = performance.now();
   return sprite;
 }
 

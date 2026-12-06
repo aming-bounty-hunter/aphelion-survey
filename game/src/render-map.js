@@ -3,6 +3,7 @@ import { INK, TAU, drawText, drawLabel, drawKey, drawStamp, paperSheet, line, fi
   tracePath } from './draw-kit.js';
 import { drawIcon, TYPE_ICONS } from './icons.js';
 import { drawLanternShip } from './render-ship.js';
+import { prepaintSystem } from './render-space.js';
 import { SYSTEM_NOTES } from './universe.js';
 import { routeCost } from './economy.js';
 import { intersects } from './label-layout.js';
@@ -46,6 +47,7 @@ export function drawMap(c, s) {
   }
   drawCompass(c, 1168, 600);
   drawRoutePreview(c, s);
+  prepaintSystem(s.systems[s.selected]);
 }
 
 const PALE = '#a7b6cf';

@@ -1,7 +1,7 @@
 // The system plate: survey orbits, lit worlds, contacts, debris, the Lantern and its track, scan returns and callouts.
 import { random } from './universe.js';
-import { drawPlanet, drawMoon } from './render-planets.js';
-import { drawStarfield, drawLocalStar, STAR_KINDS } from './render-starfield.js';
+import { drawPlanet, drawMoon, planetSprite } from './render-planets.js';
+import { drawStarfield, drawLocalStar, backdropFor, STAR_KINDS } from './render-starfield.js';
 import { placeLabels } from './label-layout.js';
 import { drawLanternShip } from './render-ship.js';
 import { worldToScreen, shakeOffset, STAR_POSITION } from './camera.js';
@@ -45,7 +45,7 @@ export function drawSpace(c, s) {
     const pos = at(p.x, p.y);
     const r = p.r * z;
     const light = Math.atan2(STAR_POSITION.y - p.y, STAR_POSITION.x - p.x);
-    drawPlanet(c, p, pos.x, pos.y, z, light, STAR_KINDS[s.system % 4].tint, Math.ceil(p.r * 1.3));
+    drawPlanet(c, p, pos.x, pos.y, z, light, STAR_KINDS[s.system % 4].tint, Math.ceil(p.r * 1.15));
     obstacles.push({ x: pos.x - r - 4, y: pos.y - r - 4, w: 2 * r + 8, h: 2 * r + 8 });
     if (p.id === 0) {
       const a = 0.5 + s.elapsed * 0.06;
@@ -114,6 +114,12 @@ export function drawSpace(c, s) {
   }
 }
 
+// While the chart is open, the selected system's worlds are painted ahead of the jump, exactly as flight will ask.
+export function prepaintSystem(sys) {
+  backdropFor(sys);
+  for (const p of sys.planets) planetSprite(p, Math.ceil(p.r * 1.15), Math.atan2(STAR_POSITION.y - p.y, STAR_POSITION.x - p.x), STAR_KINDS[sys.id % 4].tint);
+}
+
 const TYPE_NAMES = { ocean: 'Ocean world', ice: 'Ice world', desert: 'Desert world', lava: 'Lava world', gas: 'Gas giant', rock: 'Rock world', ruin: 'Ruin world' };
 const LEVEL_NAMES = ['', 'pinged', 'surveyed', 'deep-scanned'];
 const CONTACT_NOTES = { wreck: 'Wreck · salvage with E', anomaly: 'Anomaly · study with E', belt: 'Belt · minerals', probe: 'Guild probe · recover' };
@@ -124,9 +130,10 @@ const WRECK = [-26, -6, -8, -11, 6, -8, 24, -2, 10, 4, 14, 9, -4, 8, -24, 7];
 // HUD regions callouts must keep clear of: the place, the mission, the notebook and the instrument rail.
 function hudObstacles(s) {
   const list = [{ x: 0, y: 0, w: 460, h: 150 }, { x: 860, y: 0, w: 420, h: 160 }, { x: 930, y: 150, w: 350, h: 450 }, { x: 0, y: 664, w: 1280, h: 136 }];
-  if (s.banner && s.banner.time > 0) list.push({ x: 320, y: 150, w: 640, h: 120 });
+  if (s.banner && s.banner.time > 0) list.push({ x: 290, y: 150, w: 620, h: 120 });
   if (s.message && s.message.time > 0) list.push({ x: 300, y: 600, w: 680, h: 70 });
   if (!s.tutorial.done) list.push({ x: 400, y: 120, w: 480, h: 40 });
+  if (s.flare && s.flare.countdown <= 11) list.push({ x: 300, y: 160, w: 560, h: 90 });
   return list;
 }
 

@@ -44,3 +44,5 @@ def open_game(page, url):
     if 'shot=' in url:
         page.add_script_tag(content=SCENES_JS, type='module')
         page.wait_for_function('() => window.shotStaged === true', timeout=60000)
+        # Worlds are painted one every other frame; give every portrait time to finish before a capture.
+        page.wait_for_timeout(1500)
