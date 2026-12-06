@@ -76,7 +76,8 @@ function stageCover(s) {
   fly(s, 0.3, ['KeyA']);
   fly(s, 1.1, ['KeyW']);
   act(s, 'scan');
-  fly(s, 0.3, ['KeyW']);
+  fly(s, 0.3);
+  fly(s, 0.35, ['KeyW']);
   s.zoom = s.zoomTarget = 0.8;
   s.surveyCardTime = 0;
 }

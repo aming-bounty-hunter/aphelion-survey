@@ -74,10 +74,10 @@ export function drawSpace(c, s) {
   drawScanPulse(c, s, ship, z);
   if (s.target) drawTargetLock(c, s, ship, at(s.target.x, s.target.y), ((s.target.r || 20) + 16) * z);
   strokeShape(c, [ship.x, ship.y, ship.x + s.ship.vx * 0.45 * z, ship.y + s.ship.vy * 0.45 * z], 'rgba(157, 227, 224, 0.85)', 2, false);
-  drawLanternShip(c, ship.x, ship.y, s.ship.angle, z * 1.05, { thrust: s.ship.thrust, time: s.elapsed });
-  strokeCircle(c, ship.x, ship.y, 46 * z, 'rgba(155, 232, 218, 0.5)', 1.5);
-  obstacles.push({ x: ship.x - 52 * z, y: ship.y - 52 * z, w: 104 * z, h: 104 * z });
-  labels.unshift({ x: ship.x, y: ship.y, radius: 50 * z, title: 'LANTERN', sub: s.autopilot ? 'AUTOPILOT ACTIVE' : 'SURVEY VESSEL' });
+  drawLanternShip(c, ship.x, ship.y, s.ship.angle, z * 1.3, { thrust: s.ship.thrust, time: s.elapsed });
+  strokeCircle(c, ship.x, ship.y, 56 * z, 'rgba(155, 232, 218, 0.5)', 1.5);
+  obstacles.push({ x: ship.x - 62 * z, y: ship.y - 62 * z, w: 124 * z, h: 124 * z });
+  labels.unshift({ x: ship.x, y: ship.y, radius: 60 * z, title: 'LANTERN', sub: s.autopilot ? 'AUTOPILOT ACTIVE' : 'SURVEY VESSEL' });
   s.labelBoxes = placeLabels(c, labels, obstacles);
   c.restore();
   if (s.flare && s.flare.flash > 0) {
