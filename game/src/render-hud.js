@@ -1,5 +1,5 @@
 // Flight instruments: the place, the mission, the instrument rail, crew, field notes, alerts and the discovery plate.
-import { INK, drawText, drawLabel, drawFitted, drawInstrument, drawStamp, drawKeyRow, withHalo, edgeShade, line, easeOut,
+import { INK, drawText, drawLabel, drawFitted, drawWrapped, drawInstrument, drawStamp, drawKeyRow, withHalo, edgeShade, line, easeOut,
   clamp01, formatDay, drawGlow, setFont, fillShape } from './draw-kit.js';
 import { drawIcon, drawCrewMedallion, TYPE_ICONS } from './icons.js';
 import { SYSTEM_NOTES } from './universe.js';
@@ -58,26 +58,31 @@ function drawMission(c, s) {
   });
 }
 
-// The field notebook: day, icon and title, a detail line, and a vermilion stamp leading it for the big finds.
-export function drawFieldNotes(c, s, entries, x, y, aside, width = 290) {
+// The field notebook: day, icon and title, the note in up to two lines, a vermilion stamp leading the big finds;
+// as many entries as fit above `bottom`.
+export function drawFieldNotes(c, s, entries, x, y, aside, width = 290, bottom = 600) {
   withHalo(c, () => {
     drawText(c, 'Field notes', x, y, 30, INK.bone, 'italic');
     if (aside) drawText(c, aside, x + width, y, 16, s.journal.fresh > 0 ? INK.signal : INK.ash, 'mono', 'right');
   });
   line(c, x, y + 12, x + width, y + 12, 'rgba(239, 230, 208, 0.35)');
   const fresh = s.banner && s.banner.time > 0 ? clamp01((5 - s.banner.time) * 1.6) : 1;
+  let top = y + 44;
   entries.forEach((entry, i) => {
-    const top = y + 44 + i * 66;
+    if (top > bottom) return;
+    const indent = entry.stamp ? 108 : 0;
     c.save();
     c.globalAlpha = i ? 1 : 0.25 + 0.75 * fresh;
+    let lines = 1;
     withHalo(c, () => {
       drawText(c, `D${String(entry.day).padStart(2, '0')}`, x, top, 16, INK.ash);
       drawIcon(c, KIND_ICONS[entry.kind] || 'scan', x + 52, top - 6, 16, entry.kind === 'HAZARD' || entry.stamp ? INK.signal : INK.bone);
       drawFitted(c, entry.title, x + 68, top, width - 68, 17, INK.bone);
-      drawFitted(c, entry.detail, x + (entry.stamp ? 108 : 0), top + 23, width - (entry.stamp ? 108 : 0), 16, INK.ash);
+      lines = drawWrapped(c, entry.detail, x + indent, top + 23, width - indent, 20, 16, INK.ash, 'mono', 2);
     });
     if (entry.stamp) drawStamp(c, entry.stamp, x + 48, top + 18, INK.signal, -0.06, 16, i ? 1 : fresh * 1.4);
     c.restore();
+    top += 48 + lines * 20;
   });
 }
 

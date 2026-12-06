@@ -123,7 +123,7 @@ export function drawSampleMotes(c, fromX, fromY, toX, toY, progress, time) {
   for (let i = 0; i < 18; i++) {
     const t = (time * 0.9 + i / 18) % 1;
     const px = fromX + (toX - fromX) * t + Math.sin(i * 2.1 + time * 3) * 10;
-    drawGlow(c, px, fromY + (toY - fromY) * t - Math.sin(t * Math.PI) * 70, 11, `rgba(255, ${170 + (i % 3) * 25}, 110, ${Math.min(1, progress * 2) * (1 - t * 0.7)})`);
+    drawGlow(c, px, fromY + (toY - fromY) * t - Math.sin(t * Math.PI) * 30, 11, `rgba(255, ${170 + (i % 3) * 25}, 110, ${Math.min(1, progress * 2) * (1 - t * 0.7)})`);
   }
   c.globalCompositeOperation = 'source-over';
 }
