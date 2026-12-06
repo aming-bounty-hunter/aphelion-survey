@@ -1,18 +1,130 @@
-// Launch the expedition, bind player actions and draw every frame.
-import { createWorld, stepWorld, act } from './world.js';
+// Boots the expedition, wires input and sound, and paints whichever screen the voyage is on.
+import { createWorld, stepWorld } from './world.js';
+import { drawSpace } from './render-space.js';
+import { drawHud, drawBanner } from './render-hud.js';
+import { drawSurface } from './render-surface.js';
+import { drawMap } from './render-map.js';
+import { renderExpeditionJournal } from './render-journal.js';
+import { renderStationServices } from './render-station.js';
+import { renderTitleScreen, renderChoiceDialog, renderEndingScreen, renderPauseCard } from './render-screens.js';
+import { drawSurveyCard } from './survey-card.js';
+import { drawTutorialPrompt } from './tutorial.js';
+import { handleKeyPress, handlePointer, handleWheel } from './controls.js';
 import { attachInput } from './input.js';
 import { createAudio } from './audio.js';
-import { drawSpace } from './render-space.js';
-import { drawHud, drawOverlay, drawBanner } from './render-hud.js';
-import { drawMap } from './render-map.js';
-import { stageShot } from './shots.js';
-import { drawSurface } from './render-surface.js';
-import { drawSurveyCard } from './survey-card.js';
-const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),audio=createAudio(),params=new URLSearchParams(location.search);let world=createWorld(Number(params.get('seed'))||1),previous=performance.now(),frames=0;
-const keys=attachInput(canvas,{key(code){audio.init();if(code==='KeyN'){world.muted=audio.toggle();return;}if(code==='KeyR'){world=createWorld(world.seed);world.mode='flight';return;}if(code==='Enter'&&world.mode==='title'){world.mode='flight';return;}if(code==='KeyH'||code==='Tab'){if(world.mode==='flight')world.mode='help';else if(world.mode==='help')world.mode='flight';return;}if(code==='KeyP'){if(world.mode==='flight')world.mode='paused';else if(world.mode==='paused')world.mode='flight';return;}
- if(world.mode==='station'){if(code==='Digit1')act(world,'service','refuel');if(code==='Digit2')act(world,'service','repair');const n=Number(code.slice(-1));if(n>=3&&n<=7)act(world,'upgrade',n-3);if(code==='Escape'||code==='KeyF')world.mode='flight';return;}if(world.mode==='anomaly'){if(code==='Digit1'||code==='Digit2')act(world,'choice',Number(code.slice(-1)));return;}if(world.mode==='map'){if(code==='KeyM'||code==='Escape')act(world,'map');if(code==='Enter'){if(act(world,'jump',world.selected))audio.tone(190,.45,'sine',.1,2);}return;}if(world.mode==='surface')return;if(world.mode!=='flight')return;
- if(code==='Equal'||code==='NumpadAdd')world.zoom=Math.min(1.5,world.zoom*1.15);if(code==='Minus'||code==='NumpadSubtract')world.zoom=Math.max(.55,world.zoom/1.15);if(code==='KeyK')world.showHints=!world.showHints;
- if(code==='Space'){if(act(world,'scan'))audio.tone(520,.35,'sine',.15,1.8);}if(code==='KeyE'){act(world,'interact');audio.tone(660,.2,'sine',.1,1.4);}if(code==='KeyM'){world.selected=world.systems[world.system].edges[0].to;act(world,'map');}if(code==='KeyF')act(world,'station');if(code==='KeyC')act(world,'refine');if(code==='KeyT')world.mouseSteer=!world.mouseSteer;if(code==='KeyQ'&&world.target)world.autopilot=!world.autopilot;},wheel(delta){if(world.mode==='flight')world.zoom=Math.max(.55,Math.min(1.5,world.zoom*(delta>0?.9:1.1)));},move(x,y){world.pointer={x,y};},pointer(x,y,clicks){audio.init();if(world.mode==='title'){world.mode='flight';return;}if(world.mode==='map'){let closest=null,dist=48;for(const sys of world.systems){const d=Math.hypot(sys.x-x,sys.y-y);if(d<dist){dist=d;closest=sys;}}if(closest){world.selected=closest.id;if(clicks>1)act(world,'jump',closest.id);}return;}if(world.mode==='surface'){world.rover.driveTo=world.rover.x+x-440;return;}if(world.mode!=='flight')return;if(x>=20&&x<=248&&y>=600&&y<=645&&world.target?.r){act(world,'land');return;}let closest=null,dist=50;const ox=485-world.camera.x*world.zoom,oy=430-world.camera.y*world.zoom;for(const p of [...world.systems[world.system].planets,...world.systems[world.system].contacts]){const d=Math.max(0,Math.hypot(p.x*world.zoom+ox-x,p.y*world.zoom+oy-y)-(p.r||0)*world.zoom);if(d<dist){dist=d;closest=p;}}if(closest){world.target=closest;if(clicks>1)world.autopilot=true;}}});
-if(params.has('shot'))stageShot(world,params.get('shot'));
-function frame(now){const dt=Math.min(.05,(now-previous)/1000);previous=now;if(!params.has('shot'))stepWorld(world,keys,dt);audio.thrust(world.mode==='flight'&&world.ship.thrust);if(world.mode==='surface')drawSurface(ctx,world);else if(world.mode==='map')drawMap(ctx,world);else{drawSpace(ctx,world);drawHud(ctx,world);if(world.mode!=='flight')drawOverlay(ctx,world);else{if(world.surveyCardTime>0)drawSurveyCard(ctx,world,world.target);drawBanner(ctx,world);}}frames++;requestAnimationFrame(frame);}requestAnimationFrame(frame);
-window.surveyState=()=>({mode:world.mode,seed:world.seed,system:world.system,fuel:world.fuel,maxFuel:world.maxFuel,hull:world.hull,data:world.data,cargo:world.cargo,fragments:world.fragments,days:world.days,ship:{...world.ship},camera:{...world.camera},target:world.target?.name,zoom:world.zoom,rover:world.rover?{...world.rover}:null,surface:world.surface?{planet:world.surface.planet.name,sites:world.surface.sites}:null,labelBoxes:world.labelBoxes||[],autopilot:world.autopilot,systems:world.systems.map(s=>({id:s.id,name:s.name,type:s.type,x:s.x,y:s.y,known:s.known,visited:s.visited,edges:s.edges,fragment:s.fragment,fragmentFound:s.fragmentFound,scanLevel:s.scanLevel,contacts:s.contacts})),log:world.log,frames});
+import { worldToScreen } from './camera.js';
+import { stageShot } from './screenshot-scenes.js';
+
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d');
+const params = new URLSearchParams(location.search);
+const shotScene = params.get('shot');
+const session = { world: createWorld(Number(params.get('seed')) || 1), audio: createAudio() };
+let previous = performance.now();
+let frames = 0;
+
+const keys = attachInput(canvas, {
+  key: (code) => handleKeyPress(session, code),
+  pointer: (x, y, clicks) => handlePointer(session, x, y, clicks),
+  wheel: (delta) => handleWheel(session, delta),
+  move: (x, y) => {
+    session.world.pointer = { x, y };
+  },
+});
+
+if (shotScene) stageShot(session.world, shotScene);
+
+function drawFlightLayers(c, s) {
+  drawSpace(c, s);
+  drawHud(c, s);
+}
+
+function drawScreen(c, s, time) {
+  s.hotspots = [];
+  const mode = s.mode === 'help' || s.mode === 'paused' ? s.pausedFrom || 'flight' : s.mode;
+  if (mode === 'title') renderTitleScreen(c, s, time);
+  else if (mode === 'surface') drawSurface(c, s);
+  else if (mode === 'map') drawMap(c, s);
+  else if (mode === 'journal') renderExpeditionJournal(c, s);
+  else {
+    drawFlightLayers(c, s);
+    if (mode === 'station') renderStationServices(c, s);
+    else if (mode === 'anomaly' || mode === 'crew') renderChoiceDialog(c, s);
+    else if (mode === 'win' || mode === 'stranded') renderEndingScreen(c, s);
+    else {
+      if (s.surveyCardTime > 0) drawSurveyCard(c, s, s.target);
+      drawBanner(c, s);
+      drawTutorialPrompt(c, s);
+    }
+  }
+  if (s.mode === 'help' || s.mode === 'paused') renderPauseCard(c, s);
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - previous) / 1000);
+  previous = now;
+  const s = session.world;
+  if (!shotScene) stepWorld(s, keys, dt);
+  session.audio.update(s, keys);
+  drawScreen(ctx, s, shotScene ? 4.2 : now / 1000);
+  frames++;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Read-only views for the automated playtest and screenshot tools.
+window.surveyScreenOf = (x, y) => worldToScreen(session.world, x, y);
+window.surveyState = () => {
+  const s = session.world;
+  return {
+    mode: s.mode,
+    seed: s.seed,
+    system: s.system,
+    fuel: s.fuel,
+    maxFuel: s.maxFuel,
+    hull: s.hull,
+    data: s.data,
+    cargo: s.cargo,
+    fragments: s.fragments,
+    days: s.days,
+    jumps: s.jumps,
+    ship: { ...s.ship },
+    camera: { ...s.camera },
+    target: s.target?.name,
+    zoom: s.zoom,
+    autopilot: s.autopilot,
+    rover: s.rover ? { ...s.rover, dust: undefined, drone: s.rover.drone ? { ...s.rover.drone } : null } : null,
+    surface: s.surface ? { planet: s.surface.planet.name, sites: s.surface.sites } : null,
+    labelBoxes: s.labelBoxes || [],
+    crew: s.crew.map((m) => ({ id: m.id, morale: m.morale })),
+    crewEvent: s.crewEvent,
+    contracts: {
+      offers: s.contracts.offers,
+      active: s.contracts.active.map((c) => c.id),
+      done: s.contracts.done.map((c) => c.id),
+    },
+    journal: s.journal.entries.map((e) => ({ key: e.key, category: e.category, title: e.title })),
+    bearings: s.bearings.length,
+    originFixed: s.originFixed,
+    vault: { ...s.vault },
+    flare: s.flare ? { ...s.flare } : null,
+    hotspots: s.hotspots || [],
+    systems: s.systems.map((sys) => ({
+      id: sys.id,
+      name: sys.name,
+      type: sys.type,
+      x: sys.x,
+      y: sys.y,
+      known: sys.known,
+      visited: sys.visited,
+      edges: sys.edges,
+      fragment: sys.fragment,
+      fragmentFound: sys.fragmentFound,
+      scanLevel: sys.scanLevel,
+      contacts: sys.contacts,
+      planets: sys.planets.map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, r: p.r, level: p.level })),
+    })),
+    log: s.log,
+    frames,
+  };
+};

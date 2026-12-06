@@ -1,5 +1,6 @@
 // Seeded surface expeditions: terrain palette, site placement and recoverable findings.
 import { random } from './universe.js';
+import { createTerrain } from './surface-environment.js';
 const palettes={
  ocean:{sky:['#163b54','#6d9d9f','#f5bd91'],far:'#486a75',mid:'#2c535d',ground:'#263c43',accent:'#83dbcf',hazard:'salt squalls'},
  desert:{sky:['#3e294d','#ae6c65','#ffd197'],far:'#a75e5e',mid:'#754954',ground:'#563743',accent:'#ffcf90',hazard:'dust storms'},
@@ -16,8 +17,31 @@ const finds=[
  {type:'probe',name:'FALLEN PROBE',detail:'Its black box contains a fragment of someone else’s map.',reward:'data'},
  {type:'beacon',name:'OLD BEACON',detail:'A patient beacon repeats a bearing through the dust.',reward:'hint'}
 ];
-export function generateSurface(seed,system,planet){
+export function generateSurface(seed,system,planet,extraSites=[]){
  const rnd=random(seed*1103+system.id*97+planet.id*31+7), order=[...finds];
  for(let i=order.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
- return {planet, palette:palettes[planet.type]||palettes.rock, sites:order.map((site,i)=>({...site,x:280+i*320+rnd()*45,sampled:false})), seed:rnd()*1000};
+ const sites = order.map((site, i) => ({ ...site, x: 280 + i * 300 + rnd() * 40, sampled: false, scanned: false }));
+ // A buried cache only the scanner drone can uncover, tucked between two ordinary sites.
+ const gap = 1 + Math.floor(rnd() * 3);
+ sites.push({ ...buriedCache, x: 430 + gap * 300 + rnd() * 30, sampled: false, scanned: false, hidden: true });
+ extraSites.forEach((site, i) => {
+  sites.push({ ...site, x: 1760 + i * 90, sampled: false, scanned: true });
+ });
+ sites.sort((a, b) => a.x - b.x);
+ return {
+  planet,
+  palette: palettes[planet.type] || palettes.rock,
+  sites,
+  seed: rnd() * 1000,
+  terrain: createTerrain(rnd),
+  dayPhase: 0.12 + rnd() * 0.5,
+  clock: 0,
+ };
 }
+
+const buriedCache = {
+ type: 'cache',
+ name: 'BURIED CACHE',
+ detail: 'A sealed prospector cache: fuel cells wrapped in old foil.',
+ reward: 'cache',
+};

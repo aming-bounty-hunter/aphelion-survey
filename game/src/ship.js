@@ -1,7 +1,10 @@
 // Inertial ship flight, mouse steering, braking, autopilot and exhaust particles.
+import { shipScreenPosition } from './camera.js';
 export function nearestContact(s){let best=null,dist=Infinity;for(const p of [...s.systems[s.system].planets,...s.systems[s.system].contacts]){const d=Math.hypot(p.x-s.ship.x,p.y-s.ship.y)-(p.r||0);if(d<dist){best=p;dist=d;}}return {contact:best,distance:dist};}
 export function updateShip(s,keys,dt){const p=s.ship;let turn=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);p.angle+=turn*2.7*dt;
- if((s.mouseSteer||keys.has('MouseRight'))&&!turn){const a=Math.atan2(s.pointer.y-430,s.pointer.x-485);p.angle+=Math.atan2(Math.sin(a-p.angle),Math.cos(a-p.angle))*Math.min(1,dt*4);}
+ if((s.mouseSteer||keys.has('MouseRight'))&&!turn){
+  const at = shipScreenPosition(s);
+  const a = Math.atan2(s.pointer.y - at.y, s.pointer.x - at.x);p.angle+=Math.atan2(Math.sin(a-p.angle),Math.cos(a-p.angle))*Math.min(1,dt*4);}
  let thrust=keys.has('KeyW')||keys.has('ArrowUp'),brake=keys.has('KeyS')||keys.has('ArrowDown');
  if(s.autopilot&&s.target){const t=s.target,dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),speed=Math.hypot(p.vx,p.vy);if(d<(t.r||0)+125&&speed<25){s.autopilot=false;brake=true;}else {const stop=speed*speed/260;let ax=dx/(d||1),ay=dy/(d||1);if(d<(t.r||0)+140+stop){ax=-p.vx/(speed||1);ay=-p.vy/(speed||1);}const a=Math.atan2(ay,ax),delta=Math.atan2(Math.sin(a-p.angle),Math.cos(a-p.angle));p.angle+=Math.max(-2.7*dt,Math.min(2.7*dt,delta));thrust=Math.abs(delta)<.35;}}
  thrust=thrust&&s.fuel>0;if(thrust){p.vx+=Math.cos(p.angle)*150*dt;p.vy+=Math.sin(p.angle)*150*dt;s.fuel=Math.max(0,s.fuel-2.1*dt);for(let i=0;i<2;i++)s.particles.push({x:p.x-Math.cos(p.angle)*18,y:p.y-Math.sin(p.angle)*18,vx:-Math.cos(p.angle)*(60+s.random()*85)+(s.random()-.5)*35,vy:-Math.sin(p.angle)*(60+s.random()*85)+(s.random()-.5)*35,life:.45+s.random()*.5});}

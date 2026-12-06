@@ -1,13 +1,61 @@
-// Place world labels in the central play area without overlapping ships, bodies or other labels.
-export function intersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
-export function placeLabels(c,items,obstacles){
- const bounds={x:262,y:83,w:714,h:665},placed=[];
- for(const item of items){c.font='800 15px system-ui';const w=Math.max(c.measureText(item.title.toUpperCase()).width,c.measureText(item.sub.toUpperCase()).width*.82)+8,h=35;
-  const d=item.radius+9,candidates=[[d,-12],[d,18],[-w-d,-12],[-w-d,18],[-w/2,-d-36],[-w/2,d+5],[d,-48],[-w-d,-48]];
-  for(const [dx,dy] of candidates){const box={x:Math.max(bounds.x,Math.min(bounds.x+bounds.w-w,item.x+dx)),y:Math.max(bounds.y,Math.min(bounds.y+bounds.h-h,item.y+dy)),w,h};
-   if([...obstacles,...placed].some(o=>intersects(box,o)))continue;
-   placed.push(box);c.fillStyle=item.color||'#e3f5ed';c.font='800 15px system-ui';c.fillText(item.title.toUpperCase(),box.x,box.y+14);c.fillStyle='#a6c7c3';c.font='600 12px system-ui';c.fillText(item.sub.toUpperCase(),box.x,box.y+31);break;
+// Place world labels in the open play area without overlapping ships, bodies, panels or each other.
+
+export const LABEL_BOUNDS = { x: 288, y: 72, w: 704, h: 684 };
+const TITLE_FONT = '800 19px system-ui, sans-serif';
+const SUB_FONT = '700 16px system-ui, sans-serif';
+
+export function intersects(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+export function placeLabels(c, items, obstacles, bounds = LABEL_BOUNDS) {
+  const placed = [];
+  for (const item of items) {
+    const title = item.title.toUpperCase();
+    const sub = item.sub.toUpperCase();
+    c.font = TITLE_FONT;
+    const titleWidth = c.measureText(title).width;
+    c.font = SUB_FONT;
+    const w = Math.max(titleWidth, c.measureText(sub).width) + 12;
+    const h = 46;
+    const d = item.radius + 10;
+    const candidates = [
+      [d, -16], [d, 18], [-w - d, -16], [-w - d, 18],
+      [-w / 2, -d - 46], [-w / 2, d + 6], [d, -58], [-w - d, -58], [d, 50], [-w - d, 50],
+    ];
+    // First try to keep clear of everything; then allow covering small contact markers.
+    const hard = obstacles.filter((o) => !o.soft);
+    for (const blockers of [obstacles, hard]) {
+      const box = firstFreeBox(item, candidates, w, h, bounds, [...blockers, ...placed]);
+      if (!box) continue;
+      placed.push(box);
+      drawLabel(c, box, title, sub, item.color);
+      break;
+    }
   }
- }
- return placed;
+  return placed;
+}
+
+function firstFreeBox(item, candidates, w, h, bounds, blockers) {
+  for (const [dx, dy] of candidates) {
+    const box = {
+      x: Math.max(bounds.x, Math.min(bounds.x + bounds.w - w, item.x + dx)),
+      y: Math.max(bounds.y, Math.min(bounds.y + bounds.h - h, item.y + dy)),
+      w,
+      h,
+    };
+    if (!blockers.some((o) => intersects(box, o))) return box;
+  }
+  return null;
+}
+
+function drawLabel(c, box, title, sub, color) {
+  c.fillStyle = 'rgba(3, 13, 22, 0.55)';
+  c.fillRect(box.x - 4, box.y - 2, box.w, box.h);
+  c.fillStyle = color || '#e6f7ef';
+  c.font = TITLE_FONT;
+  c.fillText(title, box.x + 2, box.y + 18);
+  c.fillStyle = '#b4d3cd';
+  c.font = SUB_FONT;
+  c.fillText(sub, box.x + 2, box.y + 38);
 }

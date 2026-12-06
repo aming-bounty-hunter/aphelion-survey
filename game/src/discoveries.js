@@ -51,3 +51,52 @@ export const anomalyProfiles=[
  {name:'MEMORY TIDE',intro:'The signal is replaying a lost expedition’s last bearing.',risk:'Follow the echo for fuel and charted routes; risk hull.',safe:'Listen from a distance and preserve the crew.'},
  {name:'GLASS CURRENT',intro:'Bright fragments orbit a tear in the local gravity field.',risk:'Cross the current for fuel; the hull takes damage.',safe:'Map its motion for data and spend an extra day.'}
 ];
+
+// Life the survey can catalogue: one species seen from orbit and one found as fossils, per world type.
+export function speciesFor(worldType, variant) {
+  const pair = LIFE_FORMS[worldType] || LIFE_FORMS.rock;
+  return pair[variant % pair.length];
+}
+
+export const LIFE_FORMS = {
+  ocean: [
+    { name: 'Tide Lanterns', detail: 'Bioluminescent mats that pulse in time with the distant signal.', hue: 172 },
+    { name: 'Glass Medusae', detail: 'Transparent drifters whose bells refract the sunrise into rings.', hue: 196 },
+  ],
+  ice: [
+    { name: 'Rime Choir', detail: 'Hollow ice reeds that ring in chords whenever the wind turns.', hue: 188 },
+    { name: 'Frost Weavers', detail: 'Lattice crystals that copy their own shape across the ice.', hue: 210 },
+  ],
+  desert: [
+    { name: 'Dune Glassmoths', detail: 'Moths with silica wings that bury themselves at noon.', hue: 36 },
+    { name: 'Salt Spirals', detail: 'Fossil colonies that grew in rings for a million quiet years.', hue: 28 },
+  ],
+  lava: [
+    { name: 'Ember Moss', detail: 'A rust-red moss that only grows on freshly cooled basalt.', hue: 14 },
+    { name: 'Cinder Grazers', detail: 'Slow fossil beasts with teeth of crystallised metal.', hue: 22 },
+  ],
+  rock: [
+    { name: 'Mirror Lichen', detail: 'Lichen that flashes reflected starlight in patient patterns.', hue: 96 },
+    { name: 'Gloam Shells', detail: 'Burrowing shells that hoard metal grains in spiral vaults.', hue: 58 },
+  ],
+  gas: [
+    { name: 'Drift Medusae', detail: 'Gas-bag organisms riding the storm bands far above the haze.', hue: 320 },
+    { name: 'Ion Kites', detail: 'Charged filaments that hang for days in the upper air.', hue: 268 },
+  ],
+  ruin: [
+    { name: 'Keeper Vines', detail: 'Vines that grow only along the old carved walls, like guards.', hue: 136 },
+    { name: 'Hollow Seeds', detail: 'Dormant pods holding a genome built on a different chemistry.', hue: 150 },
+  ],
+};
+
+// What each kind of surface site adds to the journal when the rover samples it.
+export const SITE_RECORDS = {
+  vein: { category: 'relics', subtitle: 'Mineral find', art: 'crystal' },
+  ruin: { category: 'relics', subtitle: 'Ruin site', art: 'array' },
+  fossil: { category: 'life', subtitle: 'Fossil bed', art: 'fossil' },
+  probe: { category: 'relics', subtitle: 'Lost machine', art: 'probe' },
+  beacon: { category: 'signals', subtitle: 'Ancient beacon', art: 'beacon' },
+  cache: { category: 'relics', subtitle: 'Buried cache', art: 'cache' },
+  glyph: { category: 'relics', subtitle: 'Vault key', art: 'key' },
+  vault: { category: 'relics', subtitle: 'Sealed vault', art: 'lens' },
+};
