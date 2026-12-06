@@ -4,6 +4,12 @@ const names=['Cinderwake','Brass Shoal','Morrow Drift','Glass Meridian','Ashen C
 const types=['anchorage','belt','ruins','nebula','storm','gravity','derelict','ruins','belt','nebula','anchorage','storm','ruins','derelict','comet','origin'];
 const worldNames=['Nacre','Kestrel','Serein','Morrow','Vesper','Ione','Tarn','Ember','Orison','Lyra','Pale','Cairn','Dross','Lilt','Choir','Fathom'];
 export const descriptions={ocean:'A living ocean hides a repeating pulse.',rock:'Ancient mineral seams catch the scanner light.',ice:'Subsurface ice can be refined into fuel.',gas:'Storm bands carry rare isotopes.',desert:'Glass dunes preserve a forgotten transmission.',lava:'A hot crust hides a lattice of rare metals.',ruin:'A signal older than the stars answers back.'};
+// What each kind of system means for a pilot, shown in flight and on the chart.
+export const SYSTEM_NOTES = {
+  anchorage: 'Anchorage: F docks for fuel and contracts', belt: 'Asteroid belt: slow down near rocks', ruins: 'Ruins on the primary world',
+  nebula: 'Nebula: scans cost 2 more fuel', storm: "Flare star: hide in a world's shadow", gravity: 'Gravity well: fast passes refund fuel',
+  derelict: 'Debris field: brake to thread it', comet: 'Comet: free minerals in its tail', origin: 'The source of the signal',
+};
 export function createUniverse(seed) {
  const rnd=random(seed), systems=[];
  // Four lanes of four; a guaranteed spine plus seeded diagonal shortcuts.

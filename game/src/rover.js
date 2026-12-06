@@ -21,18 +21,44 @@ export function updateRover(s, keys, dt) {
     if (Math.abs(gap) < 10) rover.driveTo = null;
     else axis = Math.sign(gap);
   }
+  // Climbs slow the rover and drain the cells; darkness and storms drain them too; idling in daylight recharges.
   const climb = terrainSlopeAt(surface, rover.x) * Math.sign(rover.speed || axis);
-  const target = axis * DRIVE_SPEED * Math.max(0.45, 1 - Math.max(0, climb) * 0.7);
-  rover.speed += (target - rover.speed) * Math.min(1, dt * 4);
+  rover.speed += (axis * 125 * Math.max(0.45, 1 - Math.max(0, climb) * 0.7) - rover.speed) * Math.min(1, dt * 4);
   rover.x = Math.max(-35, Math.min(1900, rover.x + rover.speed * dt));
   if (Math.abs(rover.speed) > 5) rover.facing = Math.sign(rover.speed);
-  drainBattery(rover, surface, climb, dt);
-  kickUpDust(s, rover, dt);
+  const light = surfaceDaylight(surface);
+  const speed = Math.abs(rover.speed);
+  const storm = surface.planet.type === 'ice' || surface.planet.type === 'desert' ? 0.14 : 0;
+  let drain = 0.12 + speed * 0.002 + storm + (1 - light) * 0.1 + Math.max(0, climb) * speed * 0.008 - Math.max(0, -climb) * speed * 0.002;
+  if (speed < 10 && light > 0.5) drain -= 0.35 * light;
+  rover.battery = Math.max(0, Math.min(100, rover.battery - drain * dt));
+  if (speed > 30 && s.random() < dt * 30) {
+    rover.dust.push({ x: rover.x - rover.facing * (30 + s.random() * 20), lift: 0, vx: -rover.facing * (20 + s.random() * 30), vy: 18 + s.random() * 26, life: 0.8 + s.random() * 0.6 });
+  }
+  for (const d of rover.dust) {
+    d.x += d.vx * dt;
+    d.lift += d.vy * dt;
+    d.vy -= 20 * dt;
+    d.life -= dt;
+  }
+  rover.dust = rover.dust.filter((d) => d.life > 0).slice(-40);
   updateScannerDrone(s, dt);
-  if (surface.planet.type === 'lava') scorchHull(s, dt);
-  rover.site = surface.sites.filter((site) => !site.sampled && !site.hidden && Math.abs(site.x - rover.x) < SITE_REACH)
+  if (surface.planet.type === 'lava' && (s.surfaceHeat = (s.surfaceHeat || 0) + dt) > 12) {
+    s.surfaceHeat = 0;
+    s.hull = Math.max(0, s.hull - 2);
+    addLog(s, 'Heat warning', 'The hot ground is wearing the lander hull.', 'HAZARD');
+  }
+  rover.site = surface.sites.filter((site) => !site.sampled && !site.hidden && Math.abs(site.x - rover.x) < 85)
     .sort((a, b) => Math.abs(a.x - rover.x) - Math.abs(b.x - rover.x))[0] || null;
-  handleHoldAction(s, keys, rover, dt);
+  // Holding E samples the site in reach, or lifts off at the lander.
+  if (!keys.has('KeyE') || speed >= 45 || rover.battery <= 0) rover.progress = Math.max(0, rover.progress - dt * 2);
+  else if (rover.site) {
+    rover.progress += dt * (crewSkillActive(s, 'xeno') ? 1.45 : 1);
+    if (rover.progress >= 1.5) {
+      rover.progress = 0;
+      sampleSite(s, rover.site);
+    }
+  } else if (Math.abs(rover.x) < 85 && (rover.progress += dt) >= 1.2) liftOff(s, rover);
   if (rover.battery <= 0 && !rover.warned) {
     rover.warned = true;
     addLog(s, 'Battery flat', 'A tow brought the rover back. One day lost.', 'HAZARD');
@@ -43,49 +69,15 @@ export function updateRover(s, keys, dt) {
 }
 
 export const SAMPLE_CASE_SLOTS = 5;
-export const DRONE_BATTERY_COST = 8;
-const DRIVE_SPEED = 125;
-const SITE_REACH = 85;
 const REWARD_LABELS = { minerals: 'minerals + data', hint: 'route chart', data: 'survey data', glyph: 'glyph key', vault: 'vault door', cache: 'fuel cache' };
-
-// Climbing, weather and darkness drain the cells; standing still in daylight trickle-charges them.
-function drainBattery(rover, surface, climb, dt) {
-  const light = surfaceDaylight(surface);
-  const speed = Math.abs(rover.speed);
-  const storm = surface.planet.type === 'ice' || surface.planet.type === 'desert' ? 0.14 : 0;
-  let drain = 0.12 + speed * 0.002 + storm + (1 - light) * 0.1 + Math.max(0, climb) * speed * 0.008 - Math.max(0, -climb) * speed * 0.002;
-  if (speed < 10 && light > 0.5) drain -= 0.35 * light;
-  rover.battery = Math.max(0, Math.min(100, rover.battery - drain * dt));
-}
-
-function kickUpDust(s, rover, dt) {
-  if (Math.abs(rover.speed) > 30 && s.random() < dt * 30) {
-    rover.dust.push({ x: rover.x - rover.facing * (30 + s.random() * 20), lift: 0, vx: -rover.facing * (20 + s.random() * 30), vy: 18 + s.random() * 26, life: 0.8 + s.random() * 0.6 });
-  }
-  for (const d of rover.dust) {
-    d.x += d.vx * dt;
-    d.lift += d.vy * dt;
-    d.vy -= 20 * dt;
-    d.life -= dt;
-  }
-  rover.dust = rover.dust.filter((d) => d.life > 0).slice(-40);
-}
-
-function scorchHull(s, dt) {
-  s.surfaceHeat = (s.surfaceHeat || 0) + dt;
-  if (s.surfaceHeat <= 12) return;
-  s.surfaceHeat = 0;
-  s.hull = Math.max(0, s.hull - 2);
-  addLog(s, 'Heat warning', 'The hot ground is wearing the lander hull.', 'HAZARD');
-}
 
 // The drone flies a short sortie ahead, uncovering buried sites and labelling what each holds.
 export function launchScannerDrone(s) {
   const rover = s.rover;
   if (!rover) return false;
   if (rover.drone && rover.drone.active) return say(s, 'Drone airborne', 'Wait for it to dock.');
-  if (rover.battery < DRONE_BATTERY_COST + 4) return say(s, 'Battery too low', 'The drone needs 8 battery.');
-  rover.battery -= DRONE_BATTERY_COST;
+  if (rover.battery < 12) return say(s, 'Battery too low', 'The drone needs 8 battery.');
+  rover.battery -= 8;
   rover.drone = { x: rover.x, height: 0, dir: rover.facing || 1, time: 0, active: true, found: 0 };
   return true;
 }
@@ -118,31 +110,12 @@ export function siteRewardLabel(site) {
   return site.scanned ? REWARD_LABELS[site.reward] || 'survey data' : 'unscanned site';
 }
 
-function handleHoldAction(s, keys, rover, dt) {
-  if (!keys.has('KeyE') || Math.abs(rover.speed) >= 45 || rover.battery <= 0) {
-    rover.progress = Math.max(0, rover.progress - dt * 2);
-    return;
-  }
-  if (rover.site) {
-    rover.progress += dt * (crewSkillActive(s, 'xeno') ? 1.45 : 1);
-    if (rover.progress >= 1.5) {
-      rover.progress = 0;
-      sampleSite(s, rover.site);
-    }
-  } else if (Math.abs(rover.x) < SITE_REACH) {
-    rover.progress += dt;
-    if (rover.progress >= 1.2) liftOff(s, rover);
-  }
-}
-
 export function sampleSite(s, site) {
   const rover = s.rover;
   if (site.reward === 'vault') {
     revealVaultRumour(s);
     if (!openSealedVault(s)) return false;
-  } else if (rover && rover.samples.length >= SAMPLE_CASE_SLOTS) {
-    return say(s, 'Sample case full', 'Back to the lander so the lab can work.');
-  }
+  } else if (rover && rover.samples.length >= SAMPLE_CASE_SLOTS) return say(s, 'Sample case full', 'Back to the lander so the lab can work.');
   site.sampled = true;
   s.days += 0.2;
   const data = 16 + (crewSkillActive(s, 'xeno') ? 8 : 0);
@@ -168,31 +141,23 @@ export function sampleSite(s, site) {
   if (rover && site.reward !== 'vault') rover.samples.push({ type: site.type, name: site.name });
   s.surfaceFinds = (s.surfaceFinds || 0) + 1;
   addLog(s, `${site.name} sampled`, site.detail, 'SURFACE');
-  recordSiteInJournal(s, site);
+  const record = SITE_RECORDS[site.type];
+  const planet = s.surface.planet;
+  if (site.type === 'fossil') {
+    const species = speciesFor(planet.type, 1);
+    recordJournalEntry(s, 'life', 'life-' + species.name, {
+      title: species.name, subtitle: `Fossil bed · ${planet.name}`, detail: species.detail, art: { kind: 'species', type: planet.type, fossil: true },
+    });
+  } else if (record) {
+    recordJournalEntry(s, record.category, `site-${s.system}-${planet.id}-${site.type}`, {
+      title: site.name, subtitle: `${record.subtitle} · ${planet.name}`, detail: site.detail,
+      art: record.category === 'signals' ? { kind: 'signal', rings: 2 } : { kind: 'relic', glyph: record.art },
+    });
+  }
   progressContracts(s, 'sample', { siteType: site.type });
   celebrateDiscovery(s, 'surface');
   s.event = { title: site.name, detail: site.detail, reward, time: 6 };
   return true;
-}
-
-function recordSiteInJournal(s, site) {
-  const record = SITE_RECORDS[site.type];
-  const planet = s.surface.planet;
-  if (!record) return;
-  if (site.type === 'fossil') {
-    const species = speciesFor(planet.type, 1);
-    recordJournalEntry(s, 'life', 'life-' + species.name, {
-      title: species.name, subtitle: `Fossil bed · ${planet.name}`, detail: species.detail,
-      art: { kind: 'species', type: planet.type, hue: species.hue, fossil: true },
-    });
-    return;
-  }
-  recordJournalEntry(s, record.category, `site-${s.system}-${planet.id}-${site.type}`, {
-    title: site.name,
-    subtitle: `${record.subtitle} · ${planet.name}`,
-    detail: site.detail,
-    art: record.category === 'signals' ? { kind: 'signal', rings: 2 } : { kind: 'relic', glyph: record.art },
-  });
 }
 
 // Back aboard, the lab turns the sample case into data; the xenologist doubles the yield.

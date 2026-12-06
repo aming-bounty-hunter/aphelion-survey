@@ -36,10 +36,6 @@ export function updateSolarFlare(s, dt) {
   addLog(s, 'Flare hit the hull', `Caught in the open: hull −${damage}. Hide behind a world.`, 'HAZARD');
 }
 
-export function isShelteredFromStar(s) {
-  return shelteringWorld(s) !== null;
-}
-
 // A world shelters the ship when it sits between ship and star, close to the line joining them.
 export function shelteringWorld(s) {
   const dx = s.ship.x - STAR_POSITION.x;

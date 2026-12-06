@@ -29,9 +29,9 @@ export function adjustCrewMorale(s, who, delta, note) {
 }
 
 export function crewMood(member) {
-  if (member.morale >= 80) return 'INSPIRED';
-  if (member.morale >= 55) return 'STEADY';
-  return member.morale >= SKILL_THRESHOLD ? 'UNEASY' : 'SHAKEN';
+  if (member.morale >= 80) return 'inspired';
+  if (member.morale >= 55) return 'steady';
+  return member.morale >= SKILL_THRESHOLD ? 'uneasy' : 'shaken';
 }
 
 // Each jump tires the crew; the medic restores spirits and the engineer patches the hull in transit.
@@ -67,13 +67,12 @@ export function averageMorale(s) {
   return Math.round(s.crew.reduce((sum, m) => sum + m.morale, 0) / s.crew.length);
 }
 
-const crewmate = (id, name, role, skill, effect, intro, color, skin, hair, suit) => ({
-  id, name, role, skill, effect, intro, color, look: { skin, hair, suit, visor: color },
-});
-
-export const CREW_TEMPLATES = [
-  crewmate('pilot', 'Rook Adeyemi', 'PILOT', 'Efficient burns', '−15% jump fuel', 'Plots every jump twice.', '#9fd2ff', '#8d5a3b', '#1c1412', '#3f6f8f'),
-  crewmate('engineer', 'Mira Voss', 'ENGINEER', 'Field repairs', '+5 hull per jump', 'Talks to the drive coils.', '#f4cb8e', '#e2b48f', '#b4542f', '#8a6a3c'),
-  crewmate('xeno', 'Ilse Kaarto', 'XENOLOGIST', 'Field science', '+8 data per sample', 'Keeps a jar for everything.', '#9ff0b4', '#f0cfb2', '#e8e2cf', '#4f7d5b'),
-  crewmate('medic', 'Teo Banerji', 'MEDIC', 'Steady crew', '+6 morale per jump', 'Brews tea at every jump.', '#ffb8d0', '#b07a52', '#2a2420', '#7c4f69'),
+// The four specialists and their inked looks (skin, hair, suit); skills: pilot −15% jump fuel, engineer +5 hull
+// a jump, xenologist +8 data a sample, medic +6 morale a jump.
+const crewmate = (id, name, role, intro, skin, hair, suit) => ({ id, name, role, intro, look: { skin, hair, suit } });
+const CREW_TEMPLATES = [
+  crewmate('pilot', 'Rook Adeyemi', 'Pilot', 'Plots every jump twice.', '#8d5a3b', '#1c1412', '#3f6f8f'),
+  crewmate('engineer', 'Mira Voss', 'Engineer', 'Talks to the drive coils.', '#e2b48f', '#b4542f', '#8a6a3c'),
+  crewmate('xeno', 'Ilse Kaarto', 'Xenologist', 'Keeps a jar for everything.', '#f0cfb2', '#e8e2cf', '#4f7d5b'),
+  crewmate('medic', 'Teo Banerji', 'Medic', 'Brews tea at every jump.', '#b07a52', '#2a2420', '#7c4f69'),
 ];

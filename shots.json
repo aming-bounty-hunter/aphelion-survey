@@ -1,5 +1,5 @@
 [
-  { "name": "1-cover.jpg", "query": "?shot=cover&seed=34" },
+  { "name": "1-cover.jpg", "query": "?shot=cover&seed=17" },
   { "name": "2-surface.jpg", "query": "?shot=surface&seed=1" },
   { "name": "3-map.jpg", "query": "?shot=map&seed=1" },
   { "name": "4-journal.jpg", "query": "?shot=journal&seed=1" }

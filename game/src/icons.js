@@ -11,18 +11,10 @@ const ICONS = {
     c.moveTo(-3, 4);
     c.lineTo(3, 4);
   },
-  hull: (c) => poly(c, [0, -9, 8, -6, 7, 3, 0, 9, -7, 3, -8, -6], true),
   data: (c) => {
     poly(c, [0, -9, 8, -2, 0, 9, -8, -2], true);
     poly(c, [-8, -2, 8, -2]);
     poly(c, [-3, -2, 0, 9, 3, -2]);
-  },
-  day: (c) => {
-    c.arc(0, 4, 6, Math.PI, TAU);
-    poly(c, [-9, 4, 9, 4]);
-    poly(c, [0, -9, 0, -5]);
-    poly(c, [-7, -5, -5, -3]);
-    poly(c, [7, -5, 5, -3]);
   },
   signal: (c) => {
     dot(c, -6, 6, 2);

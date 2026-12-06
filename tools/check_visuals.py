@@ -9,6 +9,7 @@ from itertools import combinations
 from pathlib import Path
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
+from survey_state import open_game
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT_PROBE = '''(() => {
@@ -44,7 +45,7 @@ def check_fonts(shots, port):
         page = browser.new_page(viewport={'width': 1280, 'height': 800})
         page.add_init_script(FONT_PROBE)
         for shot in shots:
-            page.goto(f'http://127.0.0.1:{port}/' + shot['query'], wait_until='networkidle')
+            open_game(page, f'http://127.0.0.1:{port}/' + shot['query'])
             page.wait_for_timeout(300)
             sizes = {float(k): v for k, v in page.evaluate('window.fontSizes').items()}
             small = {k: v for k, v in sizes.items() if k < 16}

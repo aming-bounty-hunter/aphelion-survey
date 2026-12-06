@@ -1,6 +1,6 @@
 // Story screens: the title plate, paper dilemma cards, the survey report and adrift endings, pause and the field manual.
 import { INK, drawText, drawLabel, drawWrapped, drawKey, drawKeyRow, drawStamp, drawPaper, drawPlateMarks, drawVignette,
-  line, formatDay, strokeCircle, clamp01 } from './draw-kit.js';
+  line, formatDay, strokeCircle } from './draw-kit.js';
 import { drawIcon, drawCrewMedallion } from './icons.js';
 import { drawPlanet, drawMoon } from './render-planets.js';
 import { drawStarfield, drawLocalStar } from './render-starfield.js';
@@ -13,7 +13,7 @@ import { rateExpedition, journalCompletion } from './journal.js';
 const FLIGHT_KEYS = [['W', 'thrust'], ['S', 'brake'], ['A D', 'turn'], ['SPACE', 'scan'], ['E', 'salvage, study'], ['HOLD E', 'land'], ['CLICK', 'target'], ['Q', 'autopilot']];
 const OTHER_KEYS = [['A D', 'drive rover'], ['HOLD E', 'sample'], ['Q', 'drone'], ['M', 'sector chart'], ['J', 'journal'], ['F', 'station'], ['C', 'refine fuel'], ['P', 'pause']];
 
-// The title plate: a lit world rising, the Lantern crossing with its lamp, and the controls as two quiet columns.
+// The title plate: a lit world rising, the Lantern crossing with its lamp, and the controls as quiet columns.
 export function renderTitleScreen(c, s, time) {
   drawStarfield(c, { camera: { x: time * 16, y: time * 4 }, ship: { vx: 40, vy: 10 } }, s.systems[0]);
   drawLocalStar(c, 1190, 70, 0.55, 0, time);
@@ -27,11 +27,10 @@ export function renderTitleScreen(c, s, time) {
   drawText(c, 'Survey', 210, 372, 132, INK.bone, 'italic');
   drawText(c, 'Sixteen systems, a crew of four, and a signal older than the chart.', 86, 424, 18, INK.ash);
   line(c, 86, 452, 640, 452, 'rgba(239, 230, 208, 0.3)');
-  FLIGHT_KEYS.forEach(([key, action], i) => drawKey(c, key, action, 86 + (i % 2) * 280, 494 + Math.floor(i / 2) * 34, INK.bone, INK.ash));
-  OTHER_KEYS.slice(3).forEach(([key, action], i) => drawKey(c, key, action, 86 + (i % 3) * 190, 650 + Math.floor(i / 3) * 34, INK.bone, INK.ash));
+  FLIGHT_KEYS.forEach(([key, action], i) => drawKey(c, key, action, 86 + (i % 2) * 280, 494 + Math.floor(i / 2) * 34));
+  OTHER_KEYS.slice(3).forEach(([key, action], i) => drawKey(c, key, action, 86 + (i % 3) * 190, 650 + Math.floor(i / 3) * 34));
   c.globalAlpha = 0.65 + Math.sin(time * 3) * 0.35;
-  const w = drawKey(c, 'ENTER', '', 86, 752, INK.signal, INK.signal);
-  drawText(c, 'launch the Lantern', 86 + w + 12, 752, 22, INK.bone, 'italic');
+  drawText(c, 'launch the Lantern', 98 + drawKey(c, 'ENTER', '', 86, 752, INK.signal, INK.signal), 752, 22, INK.bone, 'italic');
   c.globalAlpha = 1;
   drawText(c, `sector seed ${s.seed} · N mutes`, 1240, 772, 16, INK.ash, 'mono', 'right');
 }
@@ -41,22 +40,15 @@ export function renderChoiceDialog(c, s) {
   c.fillStyle = 'rgba(7, 9, 16, 0.62)';
   c.fillRect(0, 0, 1280, 800);
   drawPaper(c, 250, 130, 780, 520, -0.008);
-  const crew = s.mode === 'crew';
-  let title;
-  let text;
-  let options;
-  let action;
-  if (crew) {
+  let card;
+  if (s.mode === 'crew') {
     const event = activeCrewEvent(s);
     if (!event) return;
     const member = crewMember(s, event.crew);
     drawCrewMedallion(c, member, 352, 250, 56, member.morale >= SKILL_THRESHOLD, true);
     drawText(c, member.name, 352, 342, 22, INK.sepia, 'italic', 'center');
-    drawText(c, `${member.role.toLowerCase()} · ${crewMood(member).toLowerCase()}`, 352, 366, 16, INK.umber, 'mono', 'center');
-    drawLabel(c, 'Crew matter', 460, 196, INK.stamp);
-    ({ title, text } = event);
-    options = event.options.map((o) => [o.label, o.detail]);
-    action = 'crewChoice';
+    drawText(c, `${member.role.toLowerCase()} · ${crewMood(member)}`, 352, 366, 16, INK.umber, 'mono', 'center');
+    card = ['Crew matter', event.title, event.text, event.options.map((o) => [o.label, o.detail]), 'crewChoice'];
   } else {
     const contact = s.systems[s.system].contacts.find((p) => p.type === 'anomaly');
     const profile = anomalyProfiles[s.system % anomalyProfiles.length];
@@ -70,19 +62,18 @@ export function renderChoiceDialog(c, s) {
       c.restore();
     }
     strokeCircle(c, 352, 266, 10, INK.sepia, 2);
-    drawLabel(c, 'Contact · ' + (contact ? contact.name : 'anomaly'), 460, 196, INK.stamp);
-    title = profile.name;
-    text = `${profile.intro} The crew are split: go in for what it holds, or watch from a safe distance.`;
-    options = [[profile.dive, ANOMALY_TERMS[0]], [profile.watch, ANOMALY_TERMS[1]]];
-    action = 'choice';
+    card = ['Contact · ' + (contact ? contact.name : 'anomaly'), profile.name, `${profile.intro} The crew are split: go in for what it holds, or watch from a safe distance.`,
+      [[profile.dive, ANOMALY_TERMS[0]], [profile.watch, ANOMALY_TERMS[1]]], 'choice'];
   }
+  const [label, title, text, options, action] = card;
+  drawLabel(c, label, 460, 196, INK.stamp);
   drawText(c, title, 460, 246, 42, INK.sepia, 'serif');
   drawWrapped(c, text, 462, 284, 520, 24, 17, INK.umber, 'mono', 4);
-  options.forEach(([label, detail], i) => {
+  options.forEach(([choice, detail], i) => {
     const y = 420 + i * 94;
     line(c, 290, y, 990, y, 'rgba(43, 34, 25, 0.3)');
     drawKey(c, String(i + 1), '', 300, y + 42, INK.sepia, INK.umber);
-    drawText(c, label, 346, y + 40, 26, INK.sepia, 'italic');
+    drawText(c, choice, 346, y + 40, 26, INK.sepia, 'italic');
     drawText(c, detail, 346, y + 66, 16, i ? INK.umber : INK.stamp);
     s.hotspots.push({ x: 290, y: y + 4, w: 700, h: 86, action, arg: i + 1 });
   });
@@ -91,7 +82,6 @@ export function renderChoiceDialog(c, s) {
 // The survey report (won) is a paper sheet with a rating stamp; adrift is a dark plate with the cause.
 export function renderEndingScreen(c, s) {
   const win = s.mode === 'win';
-  const rating = rateExpedition(s);
   const record = journalCompletion(s);
   const stats = [
     ['Days used', `${formatDay(s.days)} of 60`], ['Systems visited', `${s.systems.filter((a) => a.visited).length} of 16`],
@@ -115,8 +105,9 @@ export function renderEndingScreen(c, s) {
     line(c, x, y + 40, x + 260, y + 40, win ? 'rgba(43, 34, 25, 0.2)' : 'rgba(239, 230, 208, 0.2)');
   });
   if (win) {
+    const rating = rateExpedition(s);
     strokeCircle(c, 950, 420, 92, INK.stamp, 3);
-    strokeCircle(c, 950, 420, 82, INK.stamp, 1);
+    strokeCircle(c, 950, 420, 82, INK.stamp);
     drawText(c, rating.letter, 950, 454, 108, INK.stamp, 'serif', 'center');
     drawStamp(c, rating.title, 950, 552, INK.stamp, -0.06, 18);
   }
@@ -126,23 +117,22 @@ export function renderEndingScreen(c, s) {
 export function renderPauseCard(c, s) {
   c.fillStyle = 'rgba(7, 9, 16, 0.86)';
   c.fillRect(0, 0, 1280, 800);
-  drawPlateMarks(c, s.mode === 'paused' ? 'Clock stopped' : 'Field manual');
-  if (s.mode === 'paused') {
+  const paused = s.mode === 'paused';
+  drawPlateMarks(c, paused ? 'Clock stopped' : 'Field manual');
+  if (paused) {
     drawText(c, 'Paused', 120, 250, 96, INK.bone, 'italic');
-    [['P', 'resume'], ['R', 'restart the expedition'], ['N', s.muted ? 'sound on' : 'mute sound'], ['H', 'field manual']]
-      .forEach(([key, action], i) => drawKey(c, key, action, 126, 340 + i * 46, INK.bone, INK.ash));
+    [['P', 'resume'], ['R', 'restart the expedition'], ['N', s.muted ? 'sound on' : 'mute sound'], ['H', 'field manual']].forEach(([key, action], i) => drawKey(c, key, action, 126, 340 + i * 46));
     return;
   }
   drawText(c, 'Field manual', 120, 170, 64, INK.bone, 'italic');
   drawLabel(c, 'Flight', 126, 236, INK.signal);
   drawLabel(c, 'Rover and screens', 486, 236, INK.signal);
-  FLIGHT_KEYS.forEach(([key, action], i) => drawKey(c, key, action, 126, 280 + i * 40, INK.bone, INK.ash));
-  OTHER_KEYS.forEach(([key, action], i) => drawKey(c, key, action, 486, 280 + i * 40, INK.bone, INK.ash));
-  const rules = ['Thrust, scans and jumps burn fuel. C refines minerals into fuel.', 'Three deep-scanned fragments fix the origin on the chart.',
-    "A flare countdown means: put a world between you and the star.", 'Crew below 35 morale lose their skills. Shore leave restores them.'];
-  rules.forEach((rule, i) => {
+  FLIGHT_KEYS.forEach(([key, action], i) => drawKey(c, key, action, 126, 280 + i * 40));
+  OTHER_KEYS.forEach(([key, action], i) => drawKey(c, key, action, 486, 280 + i * 40));
+  ['Thrust, scans and jumps burn fuel. C refines minerals into fuel.', 'Three deep-scanned fragments fix the origin on the chart.',
+    'A flare countdown means: put a world between you and the star.', 'Crew below 35 morale lose their skills. Shore leave restores them.'].forEach((rule, i) => {
     drawIcon(c, ['fuel', 'signal', 'storm', 'crew'][i], 856, 274 + i * 64, 18, INK.ash);
     drawWrapped(c, rule, 880, 280 + i * 64, 330, 21, 16, INK.bone, 'mono', 2);
   });
-  drawKey(c, 'H', 'close', 126, 640, INK.bone, INK.ash);
+  drawKey(c, 'H', 'close', 126, 640);
 }

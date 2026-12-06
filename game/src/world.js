@@ -26,9 +26,8 @@ export function createWorld(seed = 1) {
     ring: 0, scanCooldown: 0, hazardCooldown: 0, shake: 0, elapsed: 0, zeroFuelTime: 0, landHold: 0,
     log: [], particles: [], banner: null, message: null, event: null, selected: 1, muted: false, showHints: true,
     crew: planCrewRoster(seed), crewEvent: null, eventsSeen: [], jumps: 0, shoreLeaveVisit: -1, surfaceFinds: 0,
-    contracts: { offers: {}, active: [], done: [] },
-    journal: { entries: [], fresh: 0 }, journalTab: 0, journalIndex: 0, journalReturn: 'flight',
-    bearings: [], originFixed: false, vault: placeSealedVault(seed), flare: null,
+    contracts: { offers: {}, active: [], done: [] }, journal: { entries: [], fresh: 0 }, journalTab: 0, journalIndex: 0,
+    journalReturn: 'flight', bearings: [], originFixed: false, vault: placeSealedVault(seed), flare: null,
     tutorial: { step: 0, time: 0, hold: 0, done: false }, endCause: '',
   };
   addLog(s, 'Survey begins', 'Find three signal fragments and trace their origin.', 'MISSION');
@@ -36,8 +35,6 @@ export function createWorld(seed = 1) {
 }
 
 export const MISSION_DAYS = 60;
-export const SECONDS_PER_DAY = 60;
-const LANDING_RANGE = 190;
 
 export function stepWorld(s, keys, dt) {
   if (s.mode === 'title' || s.mode === 'paused') return;
@@ -47,8 +44,13 @@ export function stepWorld(s, keys, dt) {
   if (s.mode === 'surface') return stepSurface(s, keys, dt);
   if (s.mode !== 'flight') return;
   s.elapsed += dt;
-  s.days += dt / SECONDS_PER_DAY;
-  holdToLand(s, keys, dt);
+  s.days += dt / 60;
+  // Holding E near a surveyed world sends the lander down.
+  const { world, distance } = landingCandidate(s);
+  if (keys.has('KeyE') && world.level >= 2 && distance < 190 && s.system !== 15) {
+    s.landHold += dt;
+    if (s.landHold >= 1.2) landOnWorld(s, world);
+  } else s.landHold = 0;
   if (s.mode !== 'flight') return;
   updateShip(s, keys, dt);
   updateHazards(s, dt);
@@ -57,41 +59,25 @@ export function stepWorld(s, keys, dt) {
   updateTutorial(s, dt);
   s.scanCooldown = Math.max(0, s.scanCooldown - dt);
   if (s.ring > 0) s.ring = s.ring + dt * 440 > 680 ? 0 : s.ring + dt * 440;
-  if (s.surveyCardTime) s.surveyCardTime -= dt;
-  checkExpeditionEnd(s, dt);
+  s.zeroFuelTime = s.fuel <= 0 ? s.zeroFuelTime + dt : 0;
+  const cause = s.hull <= 0 ? 'The hull gave out.' : s.days >= MISSION_DAYS ? 'The mission clock ran out.' : s.zeroFuelTime >= 10 ? 'Out of fuel, the Lantern drifts.' : '';
+  if (!cause) return;
+  s.mode = 'stranded';
+  s.endCause = cause;
+  addLog(s, 'Expedition lost', cause, 'MISSION');
 }
 
 // Landing considers worlds only, preferring the targeted one, so a nearby wreck never blocks a descent.
 function landingCandidate(s) {
   const edge = (p) => Math.hypot(p.x - s.ship.x, p.y - s.ship.y) - p.r;
-  if (s.target && s.target.r && edge(s.target) < LANDING_RANGE) return { world: s.target, distance: edge(s.target) };
+  if (s.target && s.target.r && edge(s.target) < 190) return { world: s.target, distance: edge(s.target) };
   const world = s.systems[s.system].planets.reduce((best, p) => (edge(p) < edge(best) ? p : best));
   return { world, distance: edge(world) };
 }
 
-function holdToLand(s, keys, dt) {
-  const { world, distance } = landingCandidate(s);
-  if (keys.has('KeyE') && world.level >= 2 && distance < LANDING_RANGE && s.system !== 15) {
-    s.landHold += dt;
-    if (s.landHold >= 1.2) landOnWorld(s, world);
-  } else s.landHold = 0;
-}
-
-export function checkExpeditionEnd(s, dt) {
-  s.zeroFuelTime = s.fuel <= 0 ? s.zeroFuelTime + dt : 0;
-  let cause = '';
-  if (s.hull <= 0) cause = 'The hull gave out.';
-  else if (s.days >= MISSION_DAYS) cause = 'The mission clock ran out.';
-  else if (s.zeroFuelTime >= 10) cause = 'Out of fuel, the Lantern drifts.';
-  if (!cause) return false;
-  s.mode = 'stranded';
-  s.endCause = cause;
-  addLog(s, 'Expedition lost', cause, 'MISSION');
-  return true;
-}
-
 // Everything that happens on arrival: crew fatigue, hazards, contracts, nebula records and dilemmas.
-function arriveInSystem(s) {
+function jumpAndArrive(s, target) {
+  if (!jump(s, target)) return false;
   const sys = s.systems[s.system];
   s.jumps += 1;
   s.trail = [];
@@ -108,6 +94,7 @@ function arriveInSystem(s) {
   }
   if (sys.type === 'storm') say(s, 'Flare star', 'This star erupts. Watch the countdown; hide in a shadow.');
   rollCrewEvent(s);
+  return true;
 }
 
 function openStation(s) {
@@ -133,19 +120,8 @@ function toggleJournal(s) {
 
 function landNearest(s) {
   const { world, distance } = landingCandidate(s);
-  if (distance < LANDING_RANGE && s.system !== 15) return landOnWorld(s, world);
+  if (distance < 190 && s.system !== 15) return landOnWorld(s, world);
   return say(s, 'Out of range', 'Close within 190 km of a surveyed world.');
-}
-
-function toggleChart(s) {
-  s.mode = s.mode === 'map' ? 'flight' : 'map';
-  return true;
-}
-
-function jumpAndArrive(s, target) {
-  const done = jump(s, target);
-  if (done) arriveInSystem(s);
-  return done;
 }
 
 // Each action lists the screens it works on; anything else is ignored.
@@ -154,7 +130,7 @@ const ACTIONS = {
   scan: [['flight'], scan],
   interact: [['flight'], interact],
   refine: [['flight'], refine],
-  map: [['flight', 'map'], toggleChart],
+  map: [['flight', 'map'], (s) => (s.mode = s.mode === 'map' ? 'flight' : 'map')],
   journal: [['flight', 'surface', 'map', 'journal'], toggleJournal],
   station: [['flight'], openStation],
   service: [['station'], service],

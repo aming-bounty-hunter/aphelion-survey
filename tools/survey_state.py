@@ -1,5 +1,6 @@
-"""The JSON-safe view of the running expedition that the playtest and screenshot tools read."""
+"""The JSON-safe view of the running expedition that the playtest and screenshot tools read, and how they open it."""
 import time
+from pathlib import Path
 
 STATE_JS = '''() => {
   const { world: s, frames } = window.surveyWorld();
@@ -25,9 +26,21 @@ STATE_JS = '''() => {
 }'''
 
 
+SCENES_JS = (Path(__file__).with_name('scenes.js')).read_text()
+
+
 def wait_ready(page, seconds=10):
     """The game starts once its fonts load; wait in real time for its hooks (works under a fake page clock)."""
     deadline = time.time() + seconds
     while not page.evaluate('() => Boolean(window.surveyWorld)'):
         assert time.time() < deadline, 'game never became ready'
         time.sleep(0.05)
+
+
+def open_game(page, url):
+    """Load the game; for a ?shot= query, inject tools/scenes.js to play the staged voyage through the real rules."""
+    page.goto(url, wait_until='load')
+    wait_ready(page)
+    if 'shot=' in url:
+        page.add_script_tag(content=SCENES_JS, type='module')
+        page.wait_for_function('() => window.shotStaged === true', timeout=60000)

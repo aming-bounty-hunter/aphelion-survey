@@ -8,7 +8,7 @@ flare, branching jumps, fragment triangulation and the final signal. A careless 
 import argparse
 from statistics import median
 from playwright.sync_api import sync_playwright
-from survey_state import STATE_JS, wait_ready
+from survey_state import STATE_JS, wait_ready, open_game
 
 ROUTE = (1, 2, 1, 5, 4, 8, 12, 13, 14, 15)
 
@@ -331,8 +331,7 @@ def play_careless_run(pilot, seed):
 
 def measure_fps(browser, port, query, setup_keys):
     page = browser.new_page(viewport={'width': 1280, 'height': 800})
-    page.goto(f'http://127.0.0.1:{port}/{query}', wait_until='load')
-    wait_ready(page)
+    open_game(page, f'http://127.0.0.1:{port}/{query}')
     for k in setup_keys:
         page.keyboard.press(k)
     page.wait_for_timeout(400)

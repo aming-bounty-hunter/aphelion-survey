@@ -1,8 +1,40 @@
-// Player controls: routes each key, click and wheel turn to the action of the current screen.
+// Player input: keyboard, pointer, wheel and right-button steering, routed to the current screen's actions.
 import { act, createWorld } from './world.js';
 import { zoomFlightView, worldToScreen } from './camera.js';
 import { JOURNAL_CATEGORIES, journalEntries } from './journal.js';
 import { ROVER_SCREEN_X } from './surface-environment.js';
+
+export function attachInput(canvas, session) {
+  const keys = new Set();
+  const point = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [((e.clientX - r.left) * 1280) / r.width, ((e.clientY - r.top) * 800) / r.height];
+  };
+  window.addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
+    if (!keys.has(e.code)) handleKeyPress(session, e.code);
+    keys.add(e.code);
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('pointerup', (e) => e.button === 2 && keys.delete('MouseRight'));
+  canvas.addEventListener('pointermove', (e) => {
+    const [x, y] = point(e);
+    session.world.pointer = { x, y };
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (session.world.mode === 'flight') zoomFlightView(session.world, e.deltaY > 0 ? 0.9 : 1.1);
+  }, { passive: false });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.focus();
+    if (e.button === 2) keys.add('MouseRight');
+    else handlePointer(session, ...point(e), 1);
+  });
+  canvas.addEventListener('dblclick', (e) => handlePointer(session, ...point(e), 2));
+  return keys;
+}
 
 // Single-key commands per screen, as [action, argument] pairs handed to act().
 const KEY_ACTIONS = {
@@ -20,12 +52,12 @@ const CUES = { scan: 'scan', drone: 'drone', choice: 'anomaly', jump: 'jump' };
 export function handleKeyPress(session, code) {
   const s = session.world;
   session.audio.init();
+  const command = (KEY_ACTIONS[s.mode] || {})[code];
   if (code === 'KeyN') s.muted = session.audio.toggle();
   else if (s.mode === 'title') {
     if (code === 'Enter' || code === 'Space') beginExpedition(session);
-  } else if ((KEY_ACTIONS[s.mode] || {})[code]) {
-    const [action, arg] = KEY_ACTIONS[s.mode][code];
-    if (act(s, action, arg) && CUES[action]) session.audio.cue(CUES[action]);
+  } else if (command) {
+    if (act(s, ...command) && CUES[command[0]]) session.audio.cue(CUES[command[0]]);
   } else if (SCREEN_KEYS[s.mode]) SCREEN_KEYS[s.mode](session, code, s);
 }
 
@@ -33,32 +65,33 @@ export function handlePointer(session, x, y, clicks) {
   const s = session.world;
   session.audio.init();
   if (s.mode === 'title') return beginExpedition(session);
-  const spot = hotspotAt(s, x, y);
+  // Renderers register clickable rectangles each frame; the newest one on top wins.
+  const spot = (s.hotspots || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
   if (spot) return runHotspot(session, spot, clicks);
   if (s.mode === 'map') {
     const near = s.systems.find((sys) => Math.hypot(sys.x - x, sys.y - y) < 48);
     if (near) runHotspot(session, { action: 'chartSystem', arg: near.id }, clicks);
   } else if (s.mode === 'surface') s.rover.driveTo = s.rover.x + x - ROVER_SCREEN_X;
-  else if (s.mode === 'flight') pickFlightContact(s, x, y, clicks);
+  else if (s.mode === 'flight') {
+    let best = 50;
+    for (const p of [...s.systems[s.system].planets, ...s.systems[s.system].contacts]) {
+      const at = worldToScreen(s, p.x, p.y);
+      const d = Math.max(0, Math.hypot(at.x - x, at.y - y) - (p.r || 0) * s.zoom);
+      if (d < best) [s.target, best] = [p, d];
+    }
+    if (best < 50 && clicks > 1) s.autopilot = true;
+  }
+  return undefined;
 }
 
-export function handleWheel(session, delta) {
-  if (session.world.mode === 'flight') zoomFlightView(session.world, delta > 0 ? 0.9 : 1.1);
-}
-
-export function beginExpedition(session) {
+function beginExpedition(session) {
   session.world.mode = 'flight';
   session.audio.cue('launch');
 }
 
-export function restartExpedition(session) {
+function restartExpedition(session) {
   session.world = createWorld(session.world.seed);
   session.world.mode = 'flight';
-}
-
-// Renderers register clickable rectangles each frame; the newest one on top wins.
-export function hotspotAt(s, x, y) {
-  return (s.hotspots || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) || null;
 }
 
 function runHotspot(session, spot, clicks) {
@@ -72,19 +105,6 @@ function runHotspot(session, spot, clicks) {
     s.selected = spot.arg;
     if (clicks > 1 && act(s, 'jump', s.selected)) session.audio.cue('jump');
   } else if (act(s, spot.action, spot.arg) && CUES[spot.action]) session.audio.cue(CUES[spot.action]);
-}
-
-function pickFlightContact(s, x, y, clicks) {
-  let closest = null;
-  let best = 50;
-  for (const p of [...s.systems[s.system].planets, ...s.systems[s.system].contacts]) {
-    const at = worldToScreen(s, p.x, p.y);
-    const d = Math.max(0, Math.hypot(at.x - x, at.y - y) - (p.r || 0) * s.zoom);
-    if (d < best) [closest, best] = [p, d];
-  }
-  if (!closest) return;
-  s.target = closest;
-  if (clicks > 1) s.autopilot = true;
 }
 
 function pauseFrom(s, mode) {
@@ -120,8 +140,9 @@ const SCREEN_KEYS = {
     const tab = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1 }[code];
     const entry = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[code];
     const digit = Number(code.replace('Digit', ''));
-    if (tab || (digit >= 1 && digit <= JOURNAL_CATEGORIES.length)) {
-      s.journalTab = tab ? (s.journalTab + tab + JOURNAL_CATEGORIES.length) % JOURNAL_CATEGORIES.length : digit - 1;
+    const n = JOURNAL_CATEGORIES.length;
+    if (tab || (digit >= 1 && digit <= n)) {
+      s.journalTab = tab ? (s.journalTab + tab + n) % n : digit - 1;
       s.journalIndex = 0;
     }
     const count = journalEntries(s, JOURNAL_CATEGORIES[s.journalTab].id).length;
