@@ -223,6 +223,81 @@ def play_winning_run(page, seed):
     return pilot
 
 
+def chart_route(st, start, goal):
+    """Breadth-first path over the chart's real jump lanes."""
+    previous, queue = {start: None}, [start]
+    while queue:
+        node = queue.pop(0)
+        for edge in st['systems'][node]['edges']:
+            if edge['to'] not in previous:
+                previous[edge['to']] = node
+                queue.append(edge['to'])
+    path, node = [], goal
+    while node != start:
+        path.append(node)
+        node = previous[node]
+    return path[::-1]
+
+
+def land_and_sample(pilot, site_type):
+    """Survey the primary world, land, drive to a site of the given type, sample it and lift off."""
+    page = pilot.page
+    while (pilot.state()['systems'][pilot.state()['system']].get('scanLevel') or 0) < 2:
+        pilot.scan()
+    st = pilot.state()
+    world = st['systems'][st['system']]['planets'][0]
+    pilot.autopilot_to(world['x'], world['y'])
+    pilot.hold('e', 1500)
+    assert pilot.state()['mode'] == 'surface', pilot.state()['mode']
+    site = next(s for s in pilot.state()['surface']['sites'] if s['type'] == site_type)
+    page.keyboard.down('d')
+    for _ in range(400):
+        pilot.advance(100)
+        if pilot.state()['rover']['x'] >= site['x'] - 20:
+            break
+    page.keyboard.up('d')
+    pilot.advance(600)
+    pilot.hold('e', 1800)
+    pilot.snap('vault-' + site_type)
+    page.keyboard.down('a')
+    for _ in range(400):
+        pilot.advance(100)
+        if pilot.state()['rover']['x'] <= 20:
+            break
+    page.keyboard.up('a')
+    pilot.advance(600)
+    pilot.hold('e', 1500)
+    assert pilot.state()['mode'] == 'flight', pilot.state()['mode']
+
+
+def play_vault_run(page, seed):
+    """Two glyph keys from two systems open the sealed vault, whose lens counts as a fragment."""
+    pilot = Pilot(page)
+    pilot.key('Enter')
+    pilot.scan()
+    pilot.key('e')
+    pilot.key('c')
+    pilot.key('c')
+    pilot.key('f')
+    pilot.key('4')
+    pilot.key('f')
+    vault = pilot.state()['vault']
+    assert vault['known'], vault
+    stops = list(vault['keySystems']) + [vault['system']]
+    for stop in stops:
+        for hop in chart_route(pilot.state(), pilot.state()['system'], stop):
+            pilot.jump(hop)
+            if not pilot.state()['systems'][hop]['contacts'][0]['used']:
+                pilot.salvage_and_refine()
+        land_and_sample(pilot, 'vault' if stop == vault['system'] else 'glyph')
+    st = pilot.state()
+    assert st['vault']['opened'] and len(st['vault']['keys']) == 2, st['vault']
+    assert any(e['title'] == 'THE VAULT OPENS' for e in st['log']), st['log'][:4]
+    assert st['bearings'] >= 1 and st['fragments'] >= 1, (st['bearings'], st['fragments'])
+    print('VAULT', seed, {'keys': st['vault']['keySystems'], 'vault': st['vault']['system'], 'fuel': round(st['fuel'], 1),
+                          'days': round(st['days'], 1), 'bearings': st['bearings']})
+
+
 def play_careless_run(pilot, seed):
     while True:
         st = pilot.state()
@@ -290,6 +365,14 @@ def main():
             page.goto(url + f'?seed={seed}', wait_until='load')
             pilot = play_winning_run(page, seed)
             play_careless_run(pilot, seed)
+            page.close()
+            page = browser.new_page(viewport={'width': 1280, 'height': 800})
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+            page.clock.install()
+            page.goto(url + f'?seed={seed}', wait_until='load')
+            page.clock.run_for(300)
+            play_vault_run(page, seed)
             page.close()
         for name, query, keys in [('flight', '?seed=1', ['Enter']), ('cover scene', '?shot=cover&seed=1', []),
                                   ('surface scene', '?shot=surface&seed=1', []), ('chart', '?shot=map&seed=1', []),
