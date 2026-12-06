@@ -14,6 +14,7 @@ export function landOnWorld(s, planet) {
   s.days += 0.4;
   s.mode = 'surface';
   s.event = null;
+  s.message = null;
   s.landHold = 0;
   addLog(s, 'TOUCHDOWN ON ' + planet.name.toUpperCase(), 'Rover deployed. Find sites and return to the lander.', 'SURFACE');
   return true;

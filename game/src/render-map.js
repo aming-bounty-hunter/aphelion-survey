@@ -7,14 +7,6 @@ import { candidateOriginSystems, signalProgress, FRAGMENTS_NEEDED, ORIGIN_SYSTEM
 import { contractTargets } from './contracts.js';
 import { crewSkillActive } from './crew.js';
 
-const ICONS = { anchorage: '✚', belt: '◆', ruins: '⌂', nebula: '✧', storm: 'ϟ', gravity: '◉', comet: '✶', derelict: '◇', origin: '✦' };
-const NOTES = {
-  anchorage: 'STATION: REFUEL, REPAIR, CONTRACTS', belt: 'ASTEROID BELT: SLOW DOWN NEAR ROCKS',
-  ruins: 'ANCIENT RUINS ON THE PRIMARY WORLD', nebula: 'NEBULA: SCANS COST 2 MORE FUEL',
-  storm: 'FLARE STAR: SHELTER FROM ERUPTIONS', gravity: 'GRAVITY WELL: SLINGSHOTS REFUND FUEL',
-  derelict: 'DEBRIS FIELD: THREAD IT SLOWLY', comet: 'COMET: FREE MINERALS IN ITS TAIL', origin: 'THE SIGNAL ORIGIN',
-};
-
 export function drawMap(c, s) {
   c.fillStyle = '#05131d';
   c.fillRect(0, 0, 1280, 800);
@@ -43,6 +35,14 @@ export function drawMap(c, s) {
   drawMarkers(c, s);
   drawRoutePreview(c, s);
 }
+
+const ICONS = { anchorage: '✚', belt: '◆', ruins: '⌂', nebula: '✧', storm: 'ϟ', gravity: '◉', comet: '✶', derelict: '◇', origin: '✦' };
+const NOTES = {
+  anchorage: 'STATION: REFUEL, REPAIR, CONTRACTS', belt: 'ASTEROID BELT: SLOW DOWN NEAR ROCKS',
+  ruins: 'ANCIENT RUINS ON THE PRIMARY WORLD', nebula: 'NEBULA: SCANS COST 2 MORE FUEL',
+  storm: 'FLARE STAR: SHELTER FROM ERUPTIONS', gravity: 'GRAVITY WELL: SLINGSHOTS REFUND FUEL',
+  derelict: 'DEBRIS FIELD: THREAD IT SLOWLY', comet: 'COMET: FREE MINERALS IN ITS TAIL', origin: 'THE SIGNAL ORIGIN',
+};
 
 // Each recovered fragment throws a cone toward the origin; where the cones cross, the source hides.
 function drawBearingWedges(c, s) {

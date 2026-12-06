@@ -1,8 +1,5 @@
 // Flight camera: smooth follow with velocity lead, eased zoom, screen shake and world/screen mapping.
 
-export const FLIGHT_CENTER = { x: 640, y: 420 };
-export const ZOOM_LIMITS = { min: 0.5, max: 1.5 };
-
 export function updateFlightCamera(s, dt) {
   const lead = 0.3;
   const goalX = s.ship.x + s.ship.vx * lead;
@@ -50,5 +47,7 @@ export function shakeOffset(s) {
   };
 }
 
+export const FLIGHT_CENTER = { x: 640, y: 420 };
+export const ZOOM_LIMITS = { min: 0.5, max: 1.5 };
 // The local star sits at a fixed place in every system; flares and shadows are cast from it.
 export const STAR_POSITION = { x: -320, y: -260 };

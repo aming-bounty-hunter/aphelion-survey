@@ -15,24 +15,7 @@ import { createAudio } from './audio.js';
 import { worldToScreen } from './camera.js';
 import { stageShot } from './screenshot-scenes.js';
 
-const ctx = document.querySelector('#game').getContext('2d');
-const params = new URLSearchParams(location.search);
-const shotScene = params.get('shot');
-const session = { world: createWorld(Number(params.get('seed')) || 1), audio: createAudio() };
-let previous = performance.now();
-let frames = 0;
-
-const keys = attachInput(ctx.canvas, {
-  key: (code) => handleKeyPress(session, code),
-  pointer: (x, y, clicks) => handlePointer(session, x, y, clicks),
-  wheel: (delta) => handleWheel(session, delta),
-  move: (x, y) => {
-    session.world.pointer = { x, y };
-  },
-});
-if (shotScene) stageShot(session.world, shotScene);
-
-function drawScreen(c, s, time) {
+function paintActiveScreen(c, s, time) {
   s.hotspots = [];
   const mode = s.mode === 'help' || s.mode === 'paused' ? s.pausedFrom || 'flight' : s.mode;
   if (mode === 'title') renderTitleScreen(c, s, time);
@@ -54,16 +37,32 @@ function drawScreen(c, s, time) {
   if (s.mode === 'help' || s.mode === 'paused') renderPauseCard(c, s);
 }
 
-function frame(now) {
+function runFrame(now) {
   const s = session.world;
   if (!shotScene) stepWorld(s, keys, Math.min(0.05, (now - previous) / 1000));
   previous = now;
   session.audio.update(s);
-  drawScreen(ctx, s, shotScene ? 4.2 : now / 1000);
+  paintActiveScreen(ctx, s, shotScene ? 4.2 : now / 1000);
   frames++;
-  requestAnimationFrame(frame);
+  requestAnimationFrame(runFrame);
 }
-requestAnimationFrame(frame);
+
+const ctx = document.querySelector('#game').getContext('2d');
+const params = new URLSearchParams(location.search);
+const shotScene = params.get('shot');
+const session = { world: createWorld(Number(params.get('seed')) || 1), audio: createAudio() };
+let previous = performance.now();
+let frames = 0;
+const keys = attachInput(ctx.canvas, {
+  key: (code) => handleKeyPress(session, code),
+  pointer: (x, y, clicks) => handlePointer(session, x, y, clicks),
+  wheel: (delta) => handleWheel(session, delta),
+  move: (x, y) => {
+    session.world.pointer = { x, y };
+  },
+});
+if (shotScene) stageShot(session.world, shotScene);
+requestAnimationFrame(runFrame);
 
 // Read-only hooks for the automated playtest and screenshot tools (they project what they need).
 window.surveyWorld = () => ({ world: session.world, frames });

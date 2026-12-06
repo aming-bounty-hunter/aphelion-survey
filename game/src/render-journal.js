@@ -7,15 +7,6 @@ import { drawCrewPortrait } from './render-hud.js';
 import { averageMorale, crewMember } from './crew.js';
 import { random } from './universe.js';
 
-const EMPTY_HINTS = {
-  worlds: 'Scan a system twice to profile its worlds.',
-  life: 'Survey living worlds and sample fossil beds.',
-  relics: 'Salvage wrecks, sample ruins and find the vault keys.',
-  signals: 'Deep scan fragment systems to cast bearings.',
-  phenomena: 'Study anomalies, weather flares, ride lenses.',
-};
-const CATEGORY_CREW = { worlds: 'xeno', life: 'xeno', relics: 'engineer', signals: 'pilot', phenomena: 'medic' };
-
 export function renderExpeditionJournal(c, s) {
   c.fillStyle = '#081923';
   c.fillRect(0, 0, 1280, 800);
@@ -41,6 +32,15 @@ export function renderExpeditionJournal(c, s) {
   s.crew.forEach((member, i) => drawCrewPortrait(c, member, 940 + i * 50, 762, 19));
   drawText(c, `MORALE ${averageMorale(s)}`, 1250, 768, 18, P.green, 850, 'right');
 }
+
+const EMPTY_HINTS = {
+  worlds: 'Scan a system twice to profile its worlds.',
+  life: 'Survey living worlds and sample fossil beds.',
+  relics: 'Salvage wrecks, sample ruins and find the vault keys.',
+  signals: 'Deep scan fragment systems to cast bearings.',
+  phenomena: 'Study anomalies, weather flares and gravity wells.',
+};
+const CATEGORY_CREW = { worlds: 'xeno', life: 'xeno', relics: 'engineer', signals: 'pilot', phenomena: 'medic' };
 
 function drawCategoryTab(c, s, cat, i, { count, total }) {
   const y = 122 + i * 118;
@@ -190,18 +190,14 @@ function drawRelic(c, glyph, cx, cy, time) {
       const a = (i / 8) * TAU + time * 0.2;
       strokeShape(c, [cx + Math.cos(a) * 95, cy + Math.sin(a) * 95, cx + Math.cos(a) * 125, cy + Math.sin(a) * 125], ink, 3, false);
     }
-  } else if (glyph === 'key' || glyph === 'logbook') {
-    const slab = glyph === 'key' ? [cx - 50, cy - 90, cx + 50, cy - 90, cx + 64, cy + 90, cx - 64, cy + 90] : [cx - 130, cy - 70, cx + 130, cy - 70, cx + 130, cy + 80, cx - 130, cy + 80];
+  } else {
+    const wide = glyph === 'key' ? 50 : 130;
+    const slab = [cx - wide, cy - 80, cx + wide, cy - 80, cx + wide + 14, cy + 80, cx - wide - 14, cy + 80];
     fillShape(c, slab, '#6b5a43');
     strokeShape(c, slab, ink, 3);
     const spiral = [];
     for (let i = 0; i < 70; i++) spiral.push(cx + Math.cos(i * 0.25) * i * 0.6, cy + Math.sin(i * 0.25) * i * 0.6);
     strokeShape(c, spiral, '#ffe7b0', 3, false);
-  } else {
-    const hull = [cx - 100, cy - 20, cx + 40, cy - 40, cx + 110, cy, cx + 30, cy + 40, cx - 110, cy + 24];
-    fillShape(c, hull, '#6b5a43');
-    strokeShape(c, hull, ink, 3);
-    strokeShape(c, [cx - 40, cy - 30, cx - 70, cy - 90, cx, cy - 34], ink, 3, false);
   }
 }
 

@@ -13,10 +13,18 @@ from survey_state import STATE_JS
 ROUTE = (1, 2, 1, 5, 4, 8, 12, 13, 14, 15)
 
 
+SNAP_DIR = None
+
+
 class Pilot:
     def __init__(self, page):
         self.page = page
         self.events = {'crew_events': 0, 'flares': 0}
+
+    def snap(self, name):
+        """Save a review capture of the current screen when --snap is given (never the entry's screenshots)."""
+        if SNAP_DIR:
+            self.page.screenshot(path=f'{SNAP_DIR}/{self.state()["seed"]}-{name}.jpg', type='jpeg', quality=80)
 
     def advance(self, ms):
         self.page.clock.run_for(ms)
@@ -51,6 +59,7 @@ class Pilot:
     def settle_crew_event(self, choice='1'):
         if self.state()['mode'] == 'crew':
             self.events['crew_events'] += 1
+            self.snap(f'crew-{self.events["crew_events"]}')
             if self.events['crew_events'] % 2:
                 self.key(choice)
             else:
@@ -87,7 +96,10 @@ def play_winning_run(page, seed):
     pilot = Pilot(page)
     pilot.advance(300)
     assert pilot.state()['mode'] == 'title'
+    pilot.snap('title')
     pilot.key('Enter')
+    pilot.advance(600)
+    pilot.snap('tutorial')
     assert pilot.state()['mode'] == 'flight'
     pilot.scan()
     pilot.key('e')
@@ -98,6 +110,7 @@ def play_winning_run(page, seed):
     # Station: drive upgrade by key, contracts by key and by mouse click.
     pilot.key('f')
     assert pilot.state()['mode'] == 'station'
+    pilot.snap('station')
     pilot.key('4')
     st = pilot.state()
     assert any('EFFICIENT DRIVE' in e['title'] for e in st['log'])
@@ -129,6 +142,8 @@ def play_winning_run(page, seed):
     st = pilot.state()
     assert st['mode'] == 'surface', st['mode']
     pilot.key('q')
+    pilot.advance(700)
+    pilot.snap('surface-drone')
     assert pilot.state()['rover']['drone']['active']
     sites = [s for s in pilot.state()['surface']['sites'] if not s.get('hidden')]
     wanted = [o['siteType'] for o in offers if o['kind'] == 'sample' and o['id'] in pilot.state()['contracts']['active']]
@@ -158,6 +173,7 @@ def play_winning_run(page, seed):
     pilot.autopilot_to(anomaly['x'], anomaly['y'], 8000)
     pilot.key('e')
     assert pilot.state()['mode'] == 'anomaly', pilot.state()['mode']
+    pilot.snap('anomaly')
     pilot.key('1')
     assert any(e['kind'] == 'ANOMALY' for e in pilot.state()['log'])
     pilot.key('c')
@@ -171,7 +187,9 @@ def play_winning_run(page, seed):
             pilot.salvage_and_refine()
         if dest == 4:
             assert st['flare'] is not None
-            pilot.advance(14000)
+            pilot.advance(8000)
+            pilot.snap('flare-warning')
+            pilot.advance(6000)
             assert any(e['title'] in ('SOLAR FLARE', 'FLARE WEATHERED') for e in pilot.state()['log'][:4])
             pilot.events['flares'] += 1
         probe = next((c for c in node['contacts'] if c['type'] == 'probe' and not c['used']), None)
@@ -191,6 +209,7 @@ def play_winning_run(page, seed):
     pilot.key('e')
     st = pilot.state()
     assert st['mode'] == 'win', (st['mode'], st['log'][:3])
+    pilot.snap('victory')
     summary = {k: round(st[k], 1) if isinstance(st[k], float) else st[k]
                for k in ('fuel', 'hull', 'fragments', 'days', 'jumps')}
     summary.update(journal=len(st['journal']), contracts=len(st['contracts']['done']), **pilot.events)
@@ -229,6 +248,7 @@ def play_careless_run(pilot, seed):
     pilot.advance(11000)
     st = pilot.state()
     assert st['mode'] == 'stranded', (st['mode'], st['fuel'])
+    pilot.snap('stranded')
     pilot.key('r')
     assert pilot.state()['mode'] == 'flight' and pilot.state()['fuel'] == 100
     print('STRANDED AND RESTART', seed, 'passed')
@@ -252,7 +272,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8123)
     parser.add_argument('--seeds', default='1,2,3')
+    parser.add_argument('--snap', default='', help='folder for review captures of each screen reached')
     args = parser.parse_args()
+    global SNAP_DIR
+    SNAP_DIR = args.snap or None
     url = f'http://127.0.0.1:{args.port}/'
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path='/usr/bin/google-chrome',

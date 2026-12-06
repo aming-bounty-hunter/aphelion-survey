@@ -8,16 +8,6 @@ import { drawMessage } from './render-hud.js';
 import { terrainSlopeAt, groundScreenY, surfaceDaylight, solarPhaseLabel, ROVER_SCREEN_X } from './surface-environment.js';
 import { siteRewardLabel, SAMPLE_CASE_SLOTS } from './rover.js';
 
-const NIGHT_SKY = ['#040816', '#0b1630', '#18203a'];
-const SAMPLE_COLORS = { vein: '#bff3ff', ruin: '#e9d29a', fossil: '#9ff0b4', probe: '#9fd2ff', beacon: '#ffb565', cache: '#ffe08a', glyph: '#ffd98a' };
-const LANDMARKS = {
-  ice: (x, b, h) => [x - 14, b, x - 3, b - h, x + 4, b - h * 0.7, x + 16, b],
-  desert: (x, b, h) => [x - 50, b, x - 36, b - h * 0.6, x + 34, b - h * 0.62, x + 50, b],
-  lava: (x, b, h) => [x - 70, b, x - 12, b - h, x + 12, b - h, x + 70, b],
-  ruin: (x, b, h) => [x - 14, b, x - 14, b - h, x + 14, b - h, x + 14, b - h * 0.5, x + 36, b - h * 0.5, x + 36, b],
-  ocean: (x, b, h) => [x - 22, b, x - 16, b - h * 0.8, x + 10, b - h * 0.85, x + 20, b],
-};
-
 export function drawSurface(c, s) {
   const { surface, rover } = s;
   const camera = rover.x - ROVER_SCREEN_X;
@@ -49,6 +39,16 @@ export function drawSurface(c, s) {
   if (drone && drone.active) drawDrone(c, drone.x - camera, groundAt(drone.x) - 70 - drone.height, groundAt(drone.x), s.elapsed);
   drawSurfaceHud(c, s, surface, rover, light);
 }
+
+const NIGHT_SKY = ['#040816', '#0b1630', '#18203a'];
+const SAMPLE_COLORS = { vein: '#bff3ff', ruin: '#e9d29a', fossil: '#9ff0b4', probe: '#9fd2ff', beacon: '#ffb565', cache: '#ffe08a', glyph: '#ffd98a' };
+const LANDMARKS = {
+  ice: (x, b, h) => [x - 14, b, x - 3, b - h, x + 4, b - h * 0.7, x + 16, b],
+  desert: (x, b, h) => [x - 50, b, x - 36, b - h * 0.6, x + 34, b - h * 0.62, x + 50, b],
+  lava: (x, b, h) => [x - 70, b, x - 12, b - h, x + 12, b - h, x + 70, b],
+  ruin: (x, b, h) => [x - 14, b, x - 14, b - h, x + 14, b - h, x + 14, b - h * 0.5, x + 36, b - h * 0.5, x + 36, b],
+  ocean: (x, b, h) => [x - 22, b, x - 16, b - h * 0.8, x + 10, b - h * 0.85, x + 20, b],
+};
 
 function mix(hexA, hexB, t) {
   const [a, b] = [parseInt(hexA.slice(1), 16), parseInt(hexB.slice(1), 16)];

@@ -7,12 +7,6 @@ import { progressContracts } from './contracts.js';
 import { collectGlyphKey, openSealedVault, revealVaultRumour } from './vault-puzzle.js';
 import { speciesFor, SITE_RECORDS } from './discoveries.js';
 
-export const SAMPLE_CASE_SLOTS = 5;
-export const DRONE_BATTERY_COST = 8;
-const DRIVE_SPEED = 125;
-const SITE_REACH = 85;
-const REWARD_LABELS = { minerals: 'MINERALS + DATA', hint: 'ROUTE CHART', data: 'SURVEY DATA', glyph: 'GLYPH KEY', vault: 'VAULT DOOR', cache: 'FUEL CACHE' };
-
 export function createRover() {
   return { x: 0, speed: 0, facing: 1, battery: 100, progress: 0, site: null, samples: [], dust: [], drone: null, warned: false, driveTo: null };
 }
@@ -47,6 +41,12 @@ export function updateRover(s, keys, dt) {
     rover.battery = 15;
   }
 }
+
+export const SAMPLE_CASE_SLOTS = 5;
+export const DRONE_BATTERY_COST = 8;
+const DRIVE_SPEED = 125;
+const SITE_REACH = 85;
+const REWARD_LABELS = { minerals: 'MINERALS + DATA', hint: 'ROUTE CHART', data: 'SURVEY DATA', glyph: 'GLYPH KEY', vault: 'VAULT DOOR', cache: 'FUEL CACHE' };
 
 // Climbing, weather and darkness drain the cells; standing still in daylight trickle-charges them.
 function drainBattery(rover, surface, climb, dt) {

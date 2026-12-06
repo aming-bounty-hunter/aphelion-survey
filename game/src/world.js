@@ -17,10 +17,6 @@ import { updateFlightCamera } from './camera.js';
 import { createUniverse, random } from './universe.js';
 import { addLog, say } from './log.js';
 
-export const MISSION_DAYS = 60;
-export const SECONDS_PER_DAY = 60;
-const LANDING_RANGE = 190;
-
 export function createWorld(seed = 1) {
   const s = {
     seed, random: random(seed + 731), systems: createUniverse(seed), system: 0, mode: 'title',
@@ -38,6 +34,10 @@ export function createWorld(seed = 1) {
   addLog(s, 'SURVEY BEGINS', 'Find three fragments and trace their origin.', 'MISSION');
   return s;
 }
+
+export const MISSION_DAYS = 60;
+export const SECONDS_PER_DAY = 60;
+const LANDING_RANGE = 190;
 
 export function stepWorld(s, keys, dt) {
   if (s.mode === 'title' || s.mode === 'paused') return;

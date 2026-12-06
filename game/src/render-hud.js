@@ -9,8 +9,6 @@ import { signalProgress, FRAGMENTS_NEEDED } from './triangulation.js';
 import { isShelteredFromStar } from './solar-flares.js';
 import { MISSION_DAYS } from './world.js';
 
-const MOOD_COLORS = { INSPIRED: P.green, STEADY: P.teal, UNEASY: P.gold, SHAKEN: P.red };
-
 export function drawHud(c, s) {
   const record = `${Math.round(journalCompletion(s).overall * 100)}%`;
   drawFigureBar(c, 'APHELION', 'SURVEY', [
@@ -60,6 +58,8 @@ export function drawCrewPortrait(c, member, x, y, r) {
   c.restore();
   strokeCircle(c, x, y, r - 1, member.morale >= SKILL_THRESHOLD ? look.visor : P.red, 2.5);
 }
+
+const MOOD_COLORS = { INSPIRED: P.green, STEADY: P.teal, UNEASY: P.gold, SHAKEN: P.red };
 
 function drawCrewRoster(c, s) {
   drawPanel(c, 14, 76, 262, 248, '#ffb8d0');

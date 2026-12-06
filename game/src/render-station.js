@@ -6,8 +6,6 @@ import { offerStationContracts, MAX_ACTIVE_CONTRACTS } from './contracts.js';
 import { averageMorale } from './crew.js';
 import { drawMessage } from './render-hud.js';
 
-const KIND_ICONS = { survey: '◎', recover: '⌖', courier: '⬡', sample: '❦' };
-
 export function renderStationServices(c, s) {
   c.fillStyle = 'rgba(2, 10, 19, 0.8)';
   c.fillRect(0, 64, 1280, 698);
@@ -26,8 +24,10 @@ export function renderStationServices(c, s) {
   drawKeyHint(c, '1–7', 'BUY', 156, 718, 16);
   drawKeyHint(c, '8 9 0', 'ACCEPT CONTRACT', 260, 718, 16);
   drawKeyHint(c, 'F', 'LEAVE', 480, 718, 16);
-  if (s.message && s.message.time > 0) drawMessage(c, s.message);
+  if (s.message && s.message.time > 0) drawMessage(c, s.message, 736);
 }
+
+const KIND_ICONS = { survey: '◎', recover: '⌖', sample: '❦' };
 
 function drawShopRow(c, s, y, [key, name, detail, cost, done, action, arg]) {
   c.fillStyle = done ? 'rgba(80, 110, 110, 0.12)' : 'rgba(143, 230, 214, 0.07)';

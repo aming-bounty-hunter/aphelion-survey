@@ -7,14 +7,6 @@ import { worldToScreen, shakeOffset, STAR_POSITION } from './camera.js';
 import { shadowStrip, FLARE_WARNING_SECONDS } from './solar-flares.js';
 import { TAU, fillCircle, strokeCircle, fillShape, strokeShape, drawGlow } from './ui-kit.js';
 
-const rand = random(49591);
-const STARS = Array.from({ length: 380 }, () => ({ x: rand() * 1280, y: rand() * 800, r: rand() * 1.6 + 0.4, a: rand() * 0.7 + 0.2, depth: 0.015 + rand() * 0.03 }));
-const ROCKS = Array.from({ length: 130 }, () => ({ a: rand() * TAU, r: 150 + rand() * 75, size: 1.5 + rand() * 6, shade: 120 + Math.floor(rand() * 80) }));
-const STAR_COLORS = [['#fff3c4', '255,183,99'], ['#ffe2cf', '244,111,91'], ['#f6f9ff', '175,210,255'], ['#e6f6ff', '112,181,255']];
-const LEVEL_NAMES = ['', 'PINGED', 'SURVEYED', 'DEEP SCANNED'];
-const CONTACT_SUBTITLES = { wreck: 'WRECK · SALVAGE', anomaly: 'ANOMALY · STUDY', belt: 'BELT · MINERALS', probe: 'CONTRACT PROBE' };
-const WRECK_HULL = [-26, -8, 4, -12, 25, 0, 5, 10, -27, 6];
-const backdrops = new Map();
 
 export function drawSpace(c, s) {
   const sys = s.systems[s.system];
@@ -93,6 +85,15 @@ export function drawSpace(c, s) {
   }
 }
 
+const rand = random(49591);
+const STARS = Array.from({ length: 380 }, () => ({ x: rand() * 1280, y: rand() * 800, r: rand() * 1.6 + 0.4, a: rand() * 0.7 + 0.2, depth: 0.015 + rand() * 0.03 }));
+const ROCKS = Array.from({ length: 130 }, () => ({ a: rand() * TAU, r: 150 + rand() * 75, size: 1.5 + rand() * 6, shade: 120 + Math.floor(rand() * 80) }));
+const STAR_COLORS = [['#fff3c4', '255,183,99'], ['#ffe2cf', '244,111,91'], ['#f6f9ff', '175,210,255'], ['#e6f6ff', '112,181,255']];
+const LEVEL_NAMES = ['', 'PINGED', 'SURVEYED', 'DEEP SCANNED'];
+const CONTACT_SUBTITLES = { wreck: 'WRECK · SALVAGE', anomaly: 'ANOMALY · STUDY', belt: 'BELT · MINERALS', probe: 'CONTRACT PROBE' };
+const WRECK_HULL = [-26, -8, 4, -12, 25, 0, 5, 10, -27, 6];
+const backdrops = new Map();
+
 // Screen regions the HUD may cover this frame; world labels steer clear of them.
 function uiObstacles(s) {
   const list = [];
@@ -144,11 +145,11 @@ function drawStarCorona(c, x, y, z, systemId, time, flare) {
   glow.addColorStop(0.35, `rgba(${rgb},${0.22 + warning * 0.2})`);
   glow.addColorStop(1, `rgba(${rgb},0)`);
   fillCircle(c, x, y, reach, glow);
+  // Twelve slow corona spikes, flaring longer as an eruption nears.
   for (let i = 0; i < 12; i++) {
     const a = time * 0.05 + (i * Math.PI) / 6;
-    const spike = (70 + (i % 3) * 30 + Math.sin(time * 1.3 + i) * 8) * z * (1 + warning * 0.6);
-    const side = 7 * z;
-    fillShape(c, [x - Math.sin(a) * side, y + Math.cos(a) * side, x + Math.cos(a) * spike, y + Math.sin(a) * spike, x + Math.sin(a) * side, y - Math.cos(a) * side], `rgba(${rgb},${0.16 + warning * 0.25})`);
+    const k = (70 + (i % 3) * 30) * z * (1 + warning * 0.6);
+    fillShape(c, [x - Math.sin(a) * 7 * z, y + Math.cos(a) * 7 * z, x + Math.cos(a) * k, y + Math.sin(a) * k, x + Math.sin(a) * 7 * z, y - Math.cos(a) * 7 * z], `rgba(${rgb},${0.16 + warning * 0.25})`);
   }
   fillCircle(c, x, y, 38 * z, core);
   strokeShape(c, [x - 170 * z, y, x + 170 * z, y], `rgba(${rgb},0.3)`, 1.5, false);

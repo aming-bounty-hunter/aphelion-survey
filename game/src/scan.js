@@ -10,10 +10,6 @@ import { progressContracts } from './contracts.js';
 import { revealVaultRumour } from './vault-puzzle.js';
 import { celebrateDiscovery } from './crew.js';
 
-const SCAN_FUEL = [0, 1, 3, 6];
-const SCAN_DAYS = [0, 0.1, 0.3, 0.6];
-const INTERACT_RANGE = 190;
-
 export function scan(s) {
   if (s.scanCooldown > 0) return false;
   const sys = s.systems[s.system];
@@ -40,6 +36,10 @@ export function scan(s) {
   else deepScan(s, sys);
   return true;
 }
+
+const SCAN_FUEL = [0, 1, 3, 6];
+const SCAN_DAYS = [0, 0.1, 0.3, 0.6];
+const INTERACT_RANGE = 190;
 
 function surveyWorlds(s, sys) {
   s.data += 12;

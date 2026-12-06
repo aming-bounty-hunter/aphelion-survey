@@ -60,10 +60,6 @@ export function rateExpedition(s) {
   return { score, letter, title, record, morale: Math.round(morale), contracts };
 }
 
-export function journalCategory(id) {
-  return JOURNAL_CATEGORIES.find((c) => c.id === id) || JOURNAL_CATEGORIES[0];
-}
-
 export const JOURNAL_CATEGORIES = [
   { id: 'worlds', title: 'WORLDS', blurb: 'Planet profiles from survey scans', total: 32, color: '#8fe6d6', icon: '◍' },
   { id: 'life', title: 'LIFE', blurb: 'Species, colonies and fossils', total: 10, color: '#9ff0b4', icon: '❦' },

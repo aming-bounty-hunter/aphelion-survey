@@ -4,14 +4,14 @@ import { random } from './universe.js';
 import { celebrateDiscovery } from './crew.js';
 import { recordJournalEntry } from './journal.js';
 
-export const MAX_ACTIVE_CONTRACTS = 2;
-const SITE_LABELS = { fossil: 'FOSSIL BED', vein: 'CRYSTAL VEIN', ruin: 'RUIN SITE', probe: 'FALLEN PROBE' };
-const PROBE_NAMES = ['Probe Wren-4', 'Probe Marten-2', 'Probe Osprey-9', 'Probe Linnet-6'];
-
 export function offerStationContracts(s, stationId) {
   if (!s.contracts.offers[stationId]) s.contracts.offers[stationId] = draftContracts(s, stationId);
   return s.contracts.offers[stationId];
 }
+
+export const MAX_ACTIVE_CONTRACTS = 2;
+const SITE_LABELS = { fossil: 'FOSSIL BED', vein: 'CRYSTAL VEIN', ruin: 'RUIN SITE', probe: 'FALLEN PROBE' };
+const PROBE_NAMES = ['Probe Wren-4', 'Probe Marten-2', 'Probe Osprey-9', 'Probe Linnet-6'];
 
 export function acceptContract(s, index) {
   const contract = offerStationContracts(s, s.system)[index];

@@ -1,12 +1,6 @@
 // The Lantern: a cached survey-ship silhouette with a glowing core, twin nacelles and engine flames.
 import { fillCircle, fillShape, strokeShape, drawGlow } from './ui-kit.js';
 
-const RES = 3;
-const W = 96;
-const H = 76;
-const HULL = [38, 0, 20, -8, 4, -12, -14, -11, -26, -7, -31, 0, -26, 7, -14, 11, 4, 12, 20, 8];
-let sprite = null;
-
 export function drawLanternShip(c, x, y, angle, scale, options = {}) {
   const time = options.time || 0;
   c.save();
@@ -29,6 +23,12 @@ export function drawLanternShip(c, x, y, angle, scale, options = {}) {
   fillCircle(c, 2, 0, 3.6, '#fff4d2');
   c.restore();
 }
+
+const RES = 3;
+const W = 96;
+const H = 76;
+const HULL = [38, 0, 20, -8, 4, -12, -14, -11, -26, -7, -31, 0, -26, 7, -14, 11, 4, 12, 20, 8];
+let sprite = null;
 
 // The silhouette is painted once into an offscreen canvas and reused every frame.
 export function lanternSprite() {

@@ -5,10 +5,10 @@ export function planetReadings(s,p){const r=random(s.seed*821+s.system*41+p.id*3
 export function drawSurveyCard(c,s,p){
  if(!p||p.level<2)return;const v=planetReadings(s,p),x=278,y=95,w=400,h=278;
  c.fillStyle='rgba(3,20,29,.94)';c.fillRect(x,y,w,h);c.strokeStyle='#6fdccf';c.strokeRect(x+.5,y+.5,w-1,h-1);
- c.fillStyle='#8ce4d4';c.font='800 13px system-ui';c.fillText('PLANETARY SURVEY  /  VERIFIED',x+18,y+25);
- c.font='800 25px system-ui';c.fillStyle='#f2f7ef';c.fillText(p.name.toUpperCase(),x+18,y+56);c.font='700 14px system-ui';c.fillStyle='#efc995';c.fillText(p.type.toUpperCase()+' WORLD',x+230,y+55);
- c.fillStyle='#a8c7c3';c.font='600 14px system-ui';const rows=[['RADIUS',`${v.radius.toLocaleString()} KM`],['GRAVITY',`${v.gravity} G`],['ATMOSPHERE',v.atmosphere],['SURFACE TEMP',`${v.temperature}° C`],['LIFE SIGNS',v.life],['SURFACE SITES','5 POTENTIAL']];
+ c.fillStyle='#8ce4d4';c.font='800 16px system-ui';c.fillText('PLANETARY SURVEY  /  VERIFIED',x+18,y+25);
+ c.font='800 25px system-ui';c.fillStyle='#f2f7ef';c.fillText(p.name.toUpperCase(),x+18,y+56);c.font='700 16px system-ui';c.fillStyle='#efc995';c.fillText(p.type.toUpperCase()+' WORLD',x+230,y+55);
+ c.fillStyle='#a8c7c3';c.font='600 16px system-ui';const rows=[['RADIUS',`${v.radius.toLocaleString()} KM`],['GRAVITY',`${v.gravity} G`],['ATMOSPHERE',v.atmosphere],['SURFACE TEMP',`${v.temperature}° C`],['LIFE SIGNS',v.life],['SURFACE SITES','5 POTENTIAL']];
  rows.forEach(([a,b],i)=>{const yy=y+86+i*25;c.fillStyle='#87aaa9';c.fillText(a,x+18,yy);c.fillStyle='#e9f6ef';c.fillText(b,x+159,yy);});
- c.font='800 13px system-ui';c.fillStyle=v.anomaly?'#f4c88d':'#89d8cb';c.fillText(v.anomaly?'✦ ANOMALY DETECTED':'◆ RESOURCE SIGNATURES',x+18,y+252);
+ c.font='800 16px system-ui';c.fillStyle=v.anomaly?'#f4c88d':'#89d8cb';c.fillText(v.anomaly?'✦ ANOMALY DETECTED':'◆ RESOURCE SIGNATURES',x+18,y+252);
  c.fillStyle='#284950';c.fillRect(x+255,y+240,115,6);c.fillStyle='#83dec8';c.fillRect(x+255,y+240,115*v.minerals,6);c.fillStyle='#284950';c.fillRect(x+255,y+252,115,6);c.fillStyle='#eac18f';c.fillRect(x+255,y+252,115*v.volatiles,6);
 }

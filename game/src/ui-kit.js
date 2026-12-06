@@ -190,7 +190,7 @@ export function drawFigureBar(c, title, subtitle, figures) {
   paintRect(c, 0, 63, 1280, 1, 'rgba(143, 214, 206, 0.35)');
   drawText(c, '✦', 18, 42, 26, PALETTE.teal, 800);
   drawText(c, title, 50, 32, 21, PALETTE.ink, 850);
-  drawText(c, subtitle, 51, 52, 15, PALETTE.teal, 800);
+  drawText(c, subtitle, 51, 53, 16, PALETTE.teal, 800);
   for (const [x, label, value, color] of figures) {
     drawText(c, label, x, 24, 16, PALETTE.muted, 700);
     drawText(c, value, x, 52, 23, color, 850);

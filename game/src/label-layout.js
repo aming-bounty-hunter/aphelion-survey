@@ -1,13 +1,5 @@
 // Place world labels in the open play area without overlapping ships, bodies, panels or each other.
 
-export const LABEL_BOUNDS = { x: 288, y: 72, w: 704, h: 684 };
-const TITLE_FONT = '800 19px system-ui, sans-serif';
-const SUB_FONT = '700 16px system-ui, sans-serif';
-
-export function intersects(a, b) {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
 export function placeLabels(c, items, obstacles, bounds = LABEL_BOUNDS) {
   const placed = [];
   for (const item of items) {
@@ -35,6 +27,14 @@ export function placeLabels(c, items, obstacles, bounds = LABEL_BOUNDS) {
   }
   return placed;
 }
+
+export function intersects(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+export const LABEL_BOUNDS = { x: 288, y: 72, w: 704, h: 684 };
+const TITLE_FONT = '800 19px system-ui, sans-serif';
+const SUB_FONT = '700 16px system-ui, sans-serif';
 
 function firstFreeBox(item, candidates, w, h, bounds, blockers) {
   for (const [dx, dy] of candidates) {

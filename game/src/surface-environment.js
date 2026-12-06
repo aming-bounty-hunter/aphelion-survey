@@ -1,9 +1,5 @@
 // Surface environment: rolling terrain height and slope, and the day/night light a rover drives in.
 
-export const DAY_LENGTH_SECONDS = 150;
-export const GROUND_BASE = 640;
-export const ROVER_SCREEN_X = 500;
-
 export function createTerrain(rnd) {
   return {
     waves: [
@@ -48,6 +44,10 @@ export function solarPhaseLabel(surface) {
   if (light < 0.18) return 'NIGHT';
   return Math.cos(phase * Math.PI * 2) > 0 ? 'DAWN' : 'DUSK';
 }
+
+export const DAY_LENGTH_SECONDS = 150;
+export const GROUND_BASE = 640;
+export const ROVER_SCREEN_X = 500;
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));

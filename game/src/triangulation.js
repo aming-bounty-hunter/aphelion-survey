@@ -2,9 +2,6 @@
 import { addLog } from './log.js';
 import { recordJournalEntry } from './journal.js';
 
-export const ORIGIN_SYSTEM = 15;
-export const FRAGMENTS_NEEDED = 3;
-
 // Record a bearing from the system where a fragment (or the vault lens) was read; each one narrows the cone.
 export function triangulateOriginSignal(s, fromSystem, source = 'fragment') {
   if (s.bearings.some((b) => b.from === fromSystem && b.source === source)) return false;
@@ -45,3 +42,6 @@ export function candidateOriginSystems(s) {
 export function signalProgress(s) {
   return Math.min(FRAGMENTS_NEEDED, s.bearings.length);
 }
+
+export const ORIGIN_SYSTEM = 15;
+export const FRAGMENTS_NEEDED = 3;

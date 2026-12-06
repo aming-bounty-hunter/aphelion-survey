@@ -4,11 +4,11 @@ import { STAR_POSITION } from './camera.js';
 import { celebrateDiscovery } from './crew.js';
 import { recordJournalEntry } from './journal.js';
 
-export const FLARE_WARNING_SECONDS = 10;
-
 export function forecastSolarFlare(s) {
   s.flare = s.systems[s.system].type === 'storm' ? { countdown: FLARE_WARNING_SECONDS + 3, flash: 0, weathered: 0, hits: 0 } : null;
 }
+
+export const FLARE_WARNING_SECONDS = 10;
 
 export function updateSolarFlare(s, dt) {
   const flare = s.flare;

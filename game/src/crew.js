@@ -1,10 +1,10 @@
 // Crew roster: four specialists whose morale switches their skills on or off along the route.
 
-export const SKILL_THRESHOLD = 35;
-
 export function planCrewRoster(seed) {
   return CREW_TEMPLATES.map((template, i) => ({ ...template, morale: 66 + ((seed * 7 + i * 13) % 13), note: template.intro }));
 }
+
+export const SKILL_THRESHOLD = 35;
 
 export function crewMember(s, id) {
   return s.crew.find((m) => m.id === id) || null;

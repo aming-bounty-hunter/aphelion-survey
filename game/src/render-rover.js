@@ -1,10 +1,6 @@
 // Surface vehicles and markers: the rover with headlight and dust, the lander, the drone and site beacons.
 import { fillCircle, strokeCircle, fillShape, strokeShape, drawGlow } from './ui-kit.js';
 
-const ROVER_BODY = [-56, -16, -46, -36, -4, -38, 10, -58, 38, -56, 52, -32, 58, -16];
-const ROVER_CABIN = [6, -38, 15, -52, 34, -50, 42, -38];
-const LANDER_SHELL = [-40, -20, -28, -62, 26, -62, 40, -20];
-
 export function drawRover(c, x, y, tilt, facing, darkness, time) {
   c.save();
   c.translate(x, y);
@@ -40,6 +36,10 @@ export function drawRover(c, x, y, tilt, facing, darkness, time) {
   fillCircle(c, 56, -24, 4, '#fff6d8');
   c.restore();
 }
+
+const ROVER_BODY = [-56, -16, -46, -36, -4, -38, 10, -58, 38, -56, 52, -32, 58, -16];
+const ROVER_CABIN = [6, -38, 15, -52, 34, -50, 42, -38];
+const LANDER_SHELL = [-40, -20, -28, -62, 26, -62, 40, -20];
 
 export function drawDust(c, rover, cameraX, groundY) {
   for (const d of rover.dust) {
