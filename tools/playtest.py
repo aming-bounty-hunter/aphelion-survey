@@ -8,6 +8,7 @@ flare, branching jumps, fragment triangulation and the final signal. A careless 
 import argparse
 from statistics import median
 from playwright.sync_api import sync_playwright
+from survey_state import STATE_JS
 
 ROUTE = (1, 2, 1, 5, 4, 8, 12, 13, 14, 15)
 
@@ -29,7 +30,7 @@ class Pilot:
         self.page.keyboard.up(k)
 
     def state(self):
-        return self.page.evaluate('window.surveyState()')
+        return self.page.evaluate(STATE_JS)
 
     def screen_of(self, x, y):
         return self.page.evaluate(f'window.surveyScreenOf({x}, {y})')
@@ -177,11 +178,11 @@ def play_winning_run(page, seed):
         if probe:
             pilot.autopilot_to(probe['x'], probe['y'], 9000)
             pilot.key('e')
-        wants_deep = (node['fragment'] and not node['fragmentFound']) or dest in contract_systems
-        while wants_deep and (pilot.state()['systems'][dest]['scanLevel'] or 0) < 3:
+        wants_deep = (node['fragment'] and not node.get('fragmentFound')) or dest in contract_systems
+        while wants_deep and (pilot.state()['systems'][dest].get('scanLevel') or 0) < 3:
             pilot.scan()
         if node['fragment']:
-            assert pilot.state()['systems'][dest]['fragmentFound'], dest
+            assert pilot.state()['systems'][dest].get('fragmentFound'), dest
     st = pilot.state()
     assert st['fragments'] >= 3 and st['originFixed'] and st['bearings'] >= 3, (st['fragments'], st['bearings'])
     assert st['contracts']['done'], st['contracts']

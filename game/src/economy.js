@@ -1,4 +1,4 @@
-// Jump costs, salvage conversion, repairs and station services.
+// Route economy: jump costs, refining, station repairs and refuels, and the drive upgrade catalogue.
 import { addLog, say } from './log.js';
 import { crewSkillActive } from './crew.js';
 
@@ -22,4 +22,29 @@ export function service(s,kind){if(kind==='refuel'){if(s.fuel>=s.maxFuel-1)retur
   if (s.data < cost) return say(s, 'INSUFFICIENT DATA', `Repairs cost ${cost} data.`);
   s.data -= cost;
 s.hull=100;addLog(s,'HULL REPAIRED','Station crews restored integrity.','STATION');}}
+// Station upgrades trade survey data for lasting changes to the Lantern.
+export const upgrades = [
+  { name: 'EXPANDED TANK', cost: 35, detail: '+30 fuel capacity', key: 'tank' },
+  { name: 'EFFICIENT DRIVE', cost: 40, detail: 'Jump fuel cost −25%', key: 'drive' },
+  { name: 'LONG-RANGE SCANNER', cost: 30, detail: '+140 km scan radius', key: 'scanner' },
+  { name: 'HULL PLATING', cost: 35, detail: 'Halves hazard damage', key: 'plating' },
+  { name: 'CARGO HOLD', cost: 25, detail: '+20 mineral capacity', key: 'hold' },
+];
+
+export function buyUpgrade(s, index) {
+  const u = upgrades[index];
+  if (!u) return false;
+  if (s[u.key]) return say(s, 'ALREADY INSTALLED', u.name + ' is fitted.');
+  if (s.data < u.cost) return say(s, 'INSUFFICIENT DATA', `Requires ${u.cost} data.`);
+  s.data -= u.cost;
+  s[u.key] = true;
+  if (u.key === 'tank') {
+    s.maxFuel += 30;
+    s.fuel += 30;
+  }
+  if (u.key === 'hold') s.maxCargo += 20;
+  addLog(s, u.name + ' INSTALLED', u.detail + '.', 'STATION');
+  return true;
+}
+
 export function refine(s){if(s.cargo<5)return say(s,'NO MINERALS','Salvage or survey ice to collect minerals.');if(s.fuel>=s.maxFuel-1)return say(s,'TANK FULL','Save those minerals for later.');s.cargo-=5;s.fuel=Math.min(s.maxFuel,s.fuel+7);s.days+=.25;addLog(s,'MINERALS REFINED','5 cargo converted to 7 fuel.','RESOURCE');}

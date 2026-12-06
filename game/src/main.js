@@ -15,15 +15,14 @@ import { createAudio } from './audio.js';
 import { worldToScreen } from './camera.js';
 import { stageShot } from './screenshot-scenes.js';
 
-const canvas = document.querySelector('#game');
-const ctx = canvas.getContext('2d');
+const ctx = document.querySelector('#game').getContext('2d');
 const params = new URLSearchParams(location.search);
 const shotScene = params.get('shot');
 const session = { world: createWorld(Number(params.get('seed')) || 1), audio: createAudio() };
 let previous = performance.now();
 let frames = 0;
 
-const keys = attachInput(canvas, {
+const keys = attachInput(ctx.canvas, {
   key: (code) => handleKeyPress(session, code),
   pointer: (x, y, clicks) => handlePointer(session, x, y, clicks),
   wheel: (delta) => handleWheel(session, delta),
@@ -31,13 +30,7 @@ const keys = attachInput(canvas, {
     session.world.pointer = { x, y };
   },
 });
-
 if (shotScene) stageShot(session.world, shotScene);
-
-function drawFlightLayers(c, s) {
-  drawSpace(c, s);
-  drawHud(c, s);
-}
 
 function drawScreen(c, s, time) {
   s.hotspots = [];
@@ -47,7 +40,8 @@ function drawScreen(c, s, time) {
   else if (mode === 'map') drawMap(c, s);
   else if (mode === 'journal') renderExpeditionJournal(c, s);
   else {
-    drawFlightLayers(c, s);
+    drawSpace(c, s);
+    drawHud(c, s);
     if (mode === 'station') renderStationServices(c, s);
     else if (mode === 'anomaly' || mode === 'crew') renderChoiceDialog(c, s);
     else if (mode === 'win' || mode === 'stranded') renderEndingScreen(c, s);
@@ -61,70 +55,16 @@ function drawScreen(c, s, time) {
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - previous) / 1000);
-  previous = now;
   const s = session.world;
-  if (!shotScene) stepWorld(s, keys, dt);
-  session.audio.update(s, keys);
+  if (!shotScene) stepWorld(s, keys, Math.min(0.05, (now - previous) / 1000));
+  previous = now;
+  session.audio.update(s);
   drawScreen(ctx, s, shotScene ? 4.2 : now / 1000);
   frames++;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// Read-only views for the automated playtest and screenshot tools.
+// Read-only hooks for the automated playtest and screenshot tools (they project what they need).
+window.surveyWorld = () => ({ world: session.world, frames });
 window.surveyScreenOf = (x, y) => worldToScreen(session.world, x, y);
-window.surveyState = () => {
-  const s = session.world;
-  return {
-    mode: s.mode,
-    seed: s.seed,
-    system: s.system,
-    fuel: s.fuel,
-    maxFuel: s.maxFuel,
-    hull: s.hull,
-    data: s.data,
-    cargo: s.cargo,
-    fragments: s.fragments,
-    days: s.days,
-    jumps: s.jumps,
-    ship: { ...s.ship },
-    camera: { ...s.camera },
-    target: s.target?.name,
-    zoom: s.zoom,
-    autopilot: s.autopilot,
-    rover: s.rover ? { ...s.rover, dust: undefined, drone: s.rover.drone ? { ...s.rover.drone } : null } : null,
-    surface: s.surface ? { planet: s.surface.planet.name, sites: s.surface.sites } : null,
-    labelBoxes: s.labelBoxes || [],
-    crew: s.crew.map((m) => ({ id: m.id, morale: m.morale })),
-    crewEvent: s.crewEvent,
-    contracts: {
-      offers: s.contracts.offers,
-      active: s.contracts.active.map((c) => c.id),
-      done: s.contracts.done.map((c) => c.id),
-    },
-    journal: s.journal.entries.map((e) => ({ key: e.key, category: e.category, title: e.title })),
-    bearings: s.bearings.length,
-    originFixed: s.originFixed,
-    vault: { ...s.vault },
-    flare: s.flare ? { ...s.flare } : null,
-    hotspots: s.hotspots || [],
-    systems: s.systems.map((sys) => ({
-      id: sys.id,
-      name: sys.name,
-      type: sys.type,
-      x: sys.x,
-      y: sys.y,
-      known: sys.known,
-      visited: sys.visited,
-      edges: sys.edges,
-      fragment: sys.fragment,
-      fragmentFound: sys.fragmentFound,
-      scanLevel: sys.scanLevel,
-      contacts: sys.contacts,
-      planets: sys.planets.map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, r: p.r, level: p.level })),
-    })),
-    log: s.log,
-    frames,
-  };
-};

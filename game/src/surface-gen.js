@@ -1,6 +1,34 @@
-// Seeded surface expeditions: terrain palette, site placement and recoverable findings.
+// Surface expeditions: seeded terrain, palettes and sites, plus landing and the clock while below.
 import { random } from './universe.js';
 import { createTerrain } from './surface-environment.js';
+import { createRover, updateRover } from './rover.js';
+import { vaultSitesFor } from './vault-puzzle.js';
+import { addLog, say } from './log.js';
+
+export function landOnWorld(s, planet) {
+  if (!planet || planet.level < 2) return say(s, 'SURVEY REQUIRED', 'Scan this world twice before landing.');
+  if (s.fuel < 4) return say(s, 'INSUFFICIENT FUEL', 'Keep four fuel in reserve for ascent.');
+  if (!planet.surface) planet.surface = generateSurface(s.seed, s.systems[s.system], planet, vaultSitesFor(s, s.system, planet));
+  s.surface = planet.surface;
+  s.rover = createRover();
+  s.days += 0.4;
+  s.mode = 'surface';
+  s.event = null;
+  s.landHold = 0;
+  addLog(s, 'TOUCHDOWN ON ' + planet.name.toUpperCase(), 'Rover deployed. Find sites and return to the lander.', 'SURFACE');
+  return true;
+}
+
+export function stepSurface(s, keys, dt) {
+  s.elapsed += dt;
+  s.days += dt / 60;
+  updateRover(s, keys, dt);
+  if (s.event) s.event.time -= dt;
+  if (s.days < 60 && s.hull > 0) return;
+  s.mode = 'stranded';
+  s.endCause = s.hull <= 0 ? 'The hull failed on the surface.' : 'The mission clock ran out.';
+  addLog(s, 'EXPEDITION LOST', s.endCause, 'MISSION');
+}
 const palettes={
  ocean:{sky:['#163b54','#6d9d9f','#f5bd91'],far:'#486a75',mid:'#2c535d',ground:'#263c43',accent:'#83dbcf',hazard:'salt squalls'},
  desert:{sky:['#3e294d','#ae6c65','#ffd197'],far:'#a75e5e',mid:'#754954',ground:'#563743',accent:'#ffcf90',hazard:'dust storms'},

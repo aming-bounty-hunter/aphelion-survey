@@ -4,41 +4,46 @@ import { zoomFlightView, worldToScreen } from './camera.js';
 import { JOURNAL_CATEGORIES, journalEntries } from './journal.js';
 import { ROVER_SCREEN_X } from './surface-environment.js';
 
+// Single-key commands per screen, as [action, argument] pairs handed to act().
+const KEY_ACTIONS = {
+  flight: { Space: ['scan'], KeyE: ['interact'], KeyJ: ['journal'], KeyF: ['station'], KeyC: ['refine'] },
+  surface: { KeyQ: ['drone'], KeyJ: ['journal'] },
+  map: { KeyM: ['map'], Escape: ['map'], KeyJ: ['journal'] },
+  journal: { KeyJ: ['journal'], Escape: ['journal'] },
+  station: { Digit1: ['service', 'refuel'], Digit2: ['service', 'repair'], Digit3: ['upgrade', 0], Digit4: ['upgrade', 1],
+    Digit5: ['upgrade', 2], Digit6: ['upgrade', 3], Digit7: ['upgrade', 4], Digit8: ['contract', 0], Digit9: ['contract', 1], Digit0: ['contract', 2] },
+  anomaly: { Digit1: ['choice', 1], Digit2: ['choice', 2] },
+  crew: { Digit1: ['crewChoice', 1], Digit2: ['crewChoice', 2] },
+};
+const CUES = { scan: 'scan', drone: 'drone', choice: 'anomaly', jump: 'jump' };
+
 export function handleKeyPress(session, code) {
   const s = session.world;
   session.audio.init();
-  if (code === 'KeyN') {
-    s.muted = session.audio.toggle();
-    return;
-  }
-  if (s.mode === 'title') {
+  if (code === 'KeyN') s.muted = session.audio.toggle();
+  else if (s.mode === 'title') {
     if (code === 'Enter' || code === 'Space') beginExpedition(session);
-    return;
-  }
-  const handler = MODE_KEYS[s.mode];
-  if (handler) handler(session, code);
+  } else if ((KEY_ACTIONS[s.mode] || {})[code]) {
+    const [action, arg] = KEY_ACTIONS[s.mode][code];
+    if (act(s, action, arg) && CUES[action]) session.audio.cue(CUES[action]);
+  } else if (SCREEN_KEYS[s.mode]) SCREEN_KEYS[s.mode](session, code, s);
 }
 
 export function handlePointer(session, x, y, clicks) {
   const s = session.world;
   session.audio.init();
-  if (s.mode === 'title') {
-    beginExpedition(session);
-    return;
-  }
+  if (s.mode === 'title') return beginExpedition(session);
   const spot = hotspotAt(s, x, y);
-  if (spot) {
-    runHotspot(session, spot, clicks);
-    return;
-  }
-  if (s.mode === 'map') pickChartSystem(session, x, y, clicks);
-  else if (s.mode === 'surface' && s.rover) s.rover.driveTo = s.rover.x + x - ROVER_SCREEN_X;
+  if (spot) return runHotspot(session, spot, clicks);
+  if (s.mode === 'map') {
+    const near = s.systems.find((sys) => Math.hypot(sys.x - x, sys.y - y) < 48);
+    if (near) runHotspot(session, { action: 'chartSystem', arg: near.id }, clicks);
+  } else if (s.mode === 'surface') s.rover.driveTo = s.rover.x + x - ROVER_SCREEN_X;
   else if (s.mode === 'flight') pickFlightContact(s, x, y, clicks);
 }
 
 export function handleWheel(session, delta) {
-  const s = session.world;
-  if (s.mode === 'flight') zoomFlightView(s, delta > 0 ? 0.9 : 1.1);
+  if (session.world.mode === 'flight') zoomFlightView(session.world, delta > 0 ? 0.9 : 1.1);
 }
 
 export function beginExpedition(session) {
@@ -53,12 +58,7 @@ export function restartExpedition(session) {
 
 // Renderers register clickable rectangles each frame; the newest one on top wins.
 export function hotspotAt(s, x, y) {
-  const spots = s.hotspots || [];
-  for (let i = spots.length - 1; i >= 0; i--) {
-    const h = spots[i];
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h;
-  }
-  return null;
+  return (s.hotspots || []).slice().reverse().find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) || null;
 }
 
 function runHotspot(session, spot, clicks) {
@@ -67,75 +67,24 @@ function runHotspot(session, spot, clicks) {
   if (spot.action === 'journalTab') {
     s.journalTab = spot.arg;
     s.journalIndex = 0;
-  } else if (spot.action === 'journalEntry') {
-    s.journalIndex = spot.arg;
-  } else if (spot.action === 'chartSystem') {
+  } else if (spot.action === 'journalEntry') s.journalIndex = spot.arg;
+  else if (spot.action === 'chartSystem') {
     s.selected = spot.arg;
-    if (clicks > 1) jumpToSelected(session);
-  } else {
-    const result = act(s, spot.action, spot.arg);
-    if (spot.action === 'jump' && result) session.audio.cue('jump');
-  }
-}
-
-function pickChartSystem(session, x, y, clicks) {
-  const s = session.world;
-  let closest = null;
-  let best = 48;
-  for (const sys of s.systems) {
-    const d = Math.hypot(sys.x - x, sys.y - y);
-    if (d < best) {
-      best = d;
-      closest = sys;
-    }
-  }
-  if (!closest) return;
-  s.selected = closest.id;
-  if (clicks > 1) jumpToSelected(session);
+    if (clicks > 1 && act(s, 'jump', s.selected)) session.audio.cue('jump');
+  } else if (act(s, spot.action, spot.arg) && CUES[spot.action]) session.audio.cue(CUES[spot.action]);
 }
 
 function pickFlightContact(s, x, y, clicks) {
-  const sys = s.systems[s.system];
   let closest = null;
   let best = 50;
-  for (const p of [...sys.planets, ...sys.contacts]) {
+  for (const p of [...s.systems[s.system].planets, ...s.systems[s.system].contacts]) {
     const at = worldToScreen(s, p.x, p.y);
     const d = Math.max(0, Math.hypot(at.x - x, at.y - y) - (p.r || 0) * s.zoom);
-    if (d < best) {
-      best = d;
-      closest = p;
-    }
+    if (d < best) [closest, best] = [p, d];
   }
   if (!closest) return;
   s.target = closest;
   if (clicks > 1) s.autopilot = true;
-}
-
-function jumpToSelected(session) {
-  if (act(session.world, 'jump', session.world.selected)) session.audio.cue('jump');
-}
-
-function cycleLinkedSystem(s, step) {
-  const links = s.systems[s.system].edges.map((e) => e.to);
-  const index = links.indexOf(s.selected);
-  s.selected = links[(index + step + links.length) % links.length];
-}
-
-function defaultChartSelection(s) {
-  const edges = s.systems[s.system].edges;
-  const fresh = edges.find((e) => !s.systems[e.to].visited);
-  return (fresh || edges[0]).to;
-}
-
-function moveJournalCursor(s, tabStep, entryStep) {
-  if (tabStep) {
-    s.journalTab = (s.journalTab + tabStep + JOURNAL_CATEGORIES.length) % JOURNAL_CATEGORIES.length;
-    s.journalIndex = 0;
-  }
-  if (entryStep) {
-    const count = journalEntries(s, JOURNAL_CATEGORIES[s.journalTab].id).length;
-    if (count) s.journalIndex = (s.journalIndex + entryStep + count) % count;
-  }
 }
 
 function pauseFrom(s, mode) {
@@ -143,87 +92,56 @@ function pauseFrom(s, mode) {
   s.mode = mode;
 }
 
-const DIGITS = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6, Digit7: 7, Digit8: 8, Digit9: 9, Digit0: 10 };
-
-const MODE_KEYS = {
-  flight(session, code) {
-    const s = session.world;
-    if (code === 'Space' && act(s, 'scan')) session.audio.cue('scan');
-    if (code === 'KeyE') act(s, 'interact');
+const SCREEN_KEYS = {
+  flight(session, code, s) {
     if (code === 'KeyM') {
-      s.selected = defaultChartSelection(s);
+      const edges = s.systems[s.system].edges;
+      s.selected = (edges.find((e) => !s.systems[e.to].visited) || edges[0]).to;
       act(s, 'map');
     }
-    if (code === 'KeyJ') act(s, 'journal');
-    if (code === 'KeyF') act(s, 'station');
-    if (code === 'KeyC') act(s, 'refine');
     if (code === 'KeyT') s.mouseSteer = !s.mouseSteer;
     if (code === 'KeyQ' && s.target) s.autopilot = !s.autopilot;
     if (code === 'KeyK') s.showHints = !s.showHints;
     if (code === 'Equal' || code === 'NumpadAdd') zoomFlightView(s, 1.15);
     if (code === 'Minus' || code === 'NumpadSubtract') zoomFlightView(s, 1 / 1.15);
+    SCREEN_KEYS.surface(session, code, s);
+  },
+  surface(session, code, s) {
     if (code === 'KeyH' || code === 'Tab') pauseFrom(s, 'help');
     if (code === 'KeyP' || code === 'Escape') pauseFrom(s, 'paused');
   },
-  surface(session, code) {
-    const s = session.world;
-    if (code === 'KeyQ' && act(s, 'drone')) session.audio.cue('drone');
-    if (code === 'KeyJ') act(s, 'journal');
-    if (code === 'KeyH' || code === 'Tab') pauseFrom(s, 'help');
-    if (code === 'KeyP' || code === 'Escape') pauseFrom(s, 'paused');
+  map(session, code, s) {
+    const links = s.systems[s.system].edges.map((e) => e.to);
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[code];
+    if (step) s.selected = links[(links.indexOf(s.selected) + step + links.length) % links.length];
+    if (code === 'Enter' && act(s, 'jump', s.selected)) session.audio.cue('jump');
   },
-  map(session, code) {
-    const s = session.world;
-    if (code === 'KeyM' || code === 'Escape') act(s, 'map');
-    if (code === 'Enter') jumpToSelected(session);
-    if (code === 'ArrowRight' || code === 'ArrowDown') cycleLinkedSystem(s, 1);
-    if (code === 'ArrowLeft' || code === 'ArrowUp') cycleLinkedSystem(s, -1);
-    if (code === 'KeyJ') act(s, 'journal');
-  },
-  journal(session, code) {
-    const s = session.world;
-    if (code === 'KeyJ' || code === 'Escape') act(s, 'journal');
-    if (code === 'ArrowRight' || code === 'KeyD') moveJournalCursor(s, 1, 0);
-    if (code === 'ArrowLeft' || code === 'KeyA') moveJournalCursor(s, -1, 0);
-    if (code === 'ArrowDown' || code === 'KeyS') moveJournalCursor(s, 0, 1);
-    if (code === 'ArrowUp' || code === 'KeyW') moveJournalCursor(s, 0, -1);
-    const n = DIGITS[code];
-    if (n && n <= JOURNAL_CATEGORIES.length) {
-      s.journalTab = n - 1;
+  journal(session, code, s) {
+    const tab = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1 }[code];
+    const entry = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[code];
+    const digit = Number(code.replace('Digit', ''));
+    if (tab || (digit >= 1 && digit <= JOURNAL_CATEGORIES.length)) {
+      s.journalTab = tab ? (s.journalTab + tab + JOURNAL_CATEGORIES.length) % JOURNAL_CATEGORIES.length : digit - 1;
       s.journalIndex = 0;
     }
+    const count = journalEntries(s, JOURNAL_CATEGORIES[s.journalTab].id).length;
+    if (entry && count) s.journalIndex = (s.journalIndex + entry + count) % count;
   },
-  station(session, code) {
-    const s = session.world;
-    const n = DIGITS[code];
-    if (n === 1) act(s, 'service', 'refuel');
-    if (n === 2) act(s, 'service', 'repair');
-    if (n >= 3 && n <= 7) act(s, 'upgrade', n - 3);
-    if (n >= 8) act(s, 'contract', n - 8);
+  station(session, code, s) {
     if (code === 'Escape' || code === 'KeyF') s.mode = 'flight';
   },
-  anomaly(session, code) {
-    const n = DIGITS[code];
-    if ((n === 1 || n === 2) && act(session.world, 'choice', n)) session.audio.cue('anomaly');
+  help(session, code, s) {
+    if (['KeyH', 'Tab', 'Escape', 'Enter'].includes(code)) s.mode = s.pausedFrom || 'flight';
   },
-  crew(session, code) {
-    const n = DIGITS[code];
-    if (n === 1 || n === 2) act(session.world, 'crewChoice', n);
-  },
-  help(session, code) {
-    const s = session.world;
-    if (code === 'KeyH' || code === 'Tab' || code === 'Escape' || code === 'Enter') s.mode = s.pausedFrom || 'flight';
-  },
-  paused(session, code) {
-    const s = session.world;
+  paused(session, code, s) {
     if (code === 'KeyP' || code === 'Escape') s.mode = s.pausedFrom || 'flight';
     if (code === 'KeyR') restartExpedition(session);
   },
-  win(session, code) {
+  win(session, code, s) {
     if (code === 'KeyR' || code === 'Enter') restartExpedition(session);
     if (code === 'KeyJ') {
-      session.world.journalReturn = 'win';
-      session.world.mode = 'journal';
+      s.journalReturn = 'win';
+      s.mode = 'journal';
     }
   },
   stranded(session, code) {
